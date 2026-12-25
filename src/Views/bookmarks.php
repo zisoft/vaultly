@@ -54,6 +54,7 @@
             <label class="checkbox"><input type="checkbox" id="bulk-select-all"> Select all</label>
             <select name="action">
                 <option value="archive">Archive</option>
+                <option value="unarchive">Unarchive</option>
                 <option value="delete">Delete</option>
                 <option value="mark_read">Mark as read</option>
                 <option value="mark_unread">Mark as unread</option>

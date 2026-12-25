@@ -668,7 +668,7 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
     }
     $action = $_POST['action'] ?? '';
     $ids = array_values(array_unique(array_map('intval', (array) ($_POST['ids'] ?? []))));
-    if (!in_array($action, ['archive', 'delete', 'mark_read', 'mark_unread', 'refresh', 'add_tags', 'remove_tags'], true) || $ids === []) {
+    if (!in_array($action, ['archive', 'unarchive', 'delete', 'mark_read', 'mark_unread', 'refresh', 'add_tags', 'remove_tags'], true) || $ids === []) {
         render('not_found.php', [], 404);
         exit;
     }
@@ -691,6 +691,7 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
         }
         match ($action) {
             'archive' => BookmarkRepository::setArchived($pdo, $id, $user['id'], true),
+            'unarchive' => BookmarkRepository::setArchived($pdo, $id, $user['id'], false),
             'delete' => BookmarkRepository::delete($pdo, $id, $user['id']),
             'mark_read' => BookmarkRepository::setRead($pdo, $id, $user['id'], true),
             'mark_unread' => BookmarkRepository::setRead($pdo, $id, $user['id'], false),
