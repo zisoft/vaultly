@@ -419,6 +419,7 @@ if ($method === 'POST' && $path === '/settings') {
         'tag_search' => in_array($_POST['tag_search'] ?? null, ['strict', 'lax'], true) ? $_POST['tag_search'] : 'strict',
         'collapse_side_panel' => ($_POST['collapse_side_panel'] ?? '') === '1',
         'tag_grouping' => in_array($_POST['tag_grouping'] ?? null, ['disabled', 'alphabetical'], true) ? $_POST['tag_grouping'] : 'disabled',
+        'auto_tagging' => (string) ($_POST['auto_tagging'] ?? ''),
     ]);
     setcookie('collapse_panel', ($_POST['collapse_side_panel'] ?? '') === '1' ? '1' : '0', time() + 86400 * 365, '/', '', Auth::isHttps(), false);
     // Theme rides in a cookie so the layout can apply it before any DB work.

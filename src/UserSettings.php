@@ -81,7 +81,7 @@ final class UserSettings
             'tagsearch' => $prefs['tag_search'],
             'collapse' => $prefs['collapse_side_panel'] ? 1 : 0,
             'grouping' => $prefs['tag_grouping'],
-            'autotag' => mb_substr($prefs['auto_tagging'], 0, 5000),
+            'autotag' => mb_substr((string) ($prefs['auto_tagging'] ?? ''), 0, 5000),
         ]);
     }
 
