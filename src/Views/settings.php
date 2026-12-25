@@ -7,24 +7,10 @@
     <button type="submit" class="btn btn-primary">Save</button>
 </form>
 
-<h2>API tokens</h2>
-<?php if ($error !== null): ?>
-    <p class="error"><?= htmlspecialchars($error) ?></p>
-<?php endif; ?>
-<h3>New token</h3>
-<form method="post" action="/tokens" style="max-width: 28rem;">
-    <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-    <label>Name (optional) <input name="name"></label>
-    <label>Valid for
-        <select name="days">
-            <option value="30">30 days</option>
-            <option value="90" selected>90 days</option>
-            <option value="365">1 year</option>
-        </select>
-    </label>
-    <button type="submit" class="btn btn-primary">Create token</button>
-</form>
-<h3>Your tokens</h3>
+<div style="display: flex; justify-content: space-between; align-items: center;">
+    <h2>API tokens</h2>
+    <a class="btn" href="/tokens/new">New token</a>
+</div>
 <?php if ($tokens === []): ?>
     <p>No tokens yet.</p>
 <?php endif; ?>

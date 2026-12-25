@@ -611,20 +611,23 @@ if ($method === 'POST' && $path === '/bookmarks/import') {
 
 // --- API tokens (web UI) ---
 
+if ($method === 'GET' && $path === '/tokens/new') {
+    requireUser();
+    render('tokens_new.php', ['values' => [], 'error' => null]);
+    exit;
+}
+
 if ($method === 'POST' && $path === '/tokens') {
     $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $values = ['name' => trim((string) ($_POST['name'] ?? '')), 'days' => (string) ($_POST['days'] ?? '')];
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
-        render('settings.php', ['prefs' => UserSettings::get($pdo, $user['id']),
-            'tokens' => TokenRepository::listForUser($pdo, $user['id']),
-            'csrf' => Auth::csrfToken(), 'error' => 'Invalid form. Please try again.'], 403);
+        render('tokens_new.php', ['values' => $values, 'error' => 'Invalid form. Please try again.'], 403);
         exit;
     }
     $days = (int) ($_POST['days'] ?? 0);
     if (!in_array($days, [30, 90, 365], true)) {
-        render('settings.php', ['prefs' => UserSettings::get($pdo, $user['id']),
-            'tokens' => TokenRepository::listForUser($pdo, $user['id']),
-            'csrf' => Auth::csrfToken(), 'error' => 'Invalid expiry.'], 400);
+        render('tokens_new.php', ['values' => $values, 'error' => 'Invalid expiry.'], 400);
         exit;
     }
     $name = trim((string) ($_POST['name'] ?? ''));
