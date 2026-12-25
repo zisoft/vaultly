@@ -269,11 +269,11 @@ final class BookmarkRepository
         $pdo->prepare('DELETE FROM bookmark_tags WHERE bookmark_id = :id')
             ->execute(['id' => $bookmarkId]);
         foreach ($names as $name) {
-            $stmt = $pdo->prepare('SELECT id FROM tags WHERE name = :name');
-            $stmt->execute(['name' => $name]);
+            $stmt = $pdo->prepare('SELECT id FROM tags WHERE user_id = :uid AND name = :name');
+            $stmt->execute(['uid' => $userId, 'name' => $name]);
             $tagId = $stmt->fetchColumn();
             if ($tagId === false) {
-                $pdo->prepare('INSERT INTO tags (name) VALUES (:name)')->execute(['name' => $name]);
+                $pdo->prepare('INSERT INTO tags (user_id, name) VALUES (:uid, :name)')->execute(['uid' => $userId, 'name' => $name]);
                 $tagId = (int) $pdo->lastInsertId();
             }
             $pdo->prepare('INSERT IGNORE INTO bookmark_tags (bookmark_id, tag_id) VALUES (:bid, :tid)')
