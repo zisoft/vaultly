@@ -538,7 +538,7 @@ if ($method === 'POST' && $path === '/bookmarks') {
         $prefs = UserSettings::getDisplay($pdo, $user['id']);
         $rules = AutoTagging::parse($prefs['auto_tagging']);
         $id = BookmarkRepository::create($pdo, $user['id'], $data, null, $rules);
-        if ($prefs['shared_by_default'] && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
+        if (($_POST['shared'] ?? '') === '1' && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
             ShareRepository::create($pdo, $id);
         }
     } catch (Throwable $e) {
@@ -824,7 +824,8 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         try {
             $prefs = UserSettings::getDisplay($pdo, $user['id']);
             $id = BookmarkRepository::create($pdo, $user['id'], $data, null, AutoTagging::parse($prefs['auto_tagging']));
-            if ($prefs['shared_by_default'] && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
+            $wantShared = array_key_exists('shared', $body) ? (bool) $body['shared'] : $prefs['shared_by_default'];
+            if ($wantShared && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
                 ShareRepository::create($pdo, $id);
             }
         } catch (Throwable $e) {
@@ -865,6 +866,16 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
             }
             try {
                 BookmarkRepository::update($pdo, $id, $user['id'], $data);
+                if (array_key_exists('shared', $body)) {
+                    $prefs = UserSettings::getDisplay($pdo, $user['id']);
+                    if ($prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
+                        if ($body['shared'] && !ShareRepository::hasActive($pdo, $id)) {
+                            ShareRepository::create($pdo, $id);
+                        } elseif (!$body['shared'] && ShareRepository::hasActive($pdo, $id)) {
+                            ShareRepository::revoke($pdo, $id);
+                        }
+                    }
+                }
             } catch (Throwable $e) {
                 if ((string) $e->getCode() === '23000') {
                     jsonError(409, 'conflict', 'URL already saved.');

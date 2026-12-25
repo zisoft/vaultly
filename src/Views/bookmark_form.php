@@ -12,6 +12,9 @@
     <label>Notes <textarea name="notes"><?= htmlspecialchars($values['notes'] ?? '') ?></textarea></label>
     <label>Tags (comma separated) <input name="tags" value="<?= htmlspecialchars($values['tags'] ?? '') ?>"></label>
     <label class="checkbox"><input type="checkbox" name="is_read" value="1" <?= !empty($values['is_read']) ? 'checked' : '' ?>> Read</label>
+    <?php if (!empty($sharing_enabled)): ?>
+    <label class="checkbox"><input type="checkbox" name="shared" value="1" <?= !empty($values['shared']) ? 'checked' : '' ?>> Share</label>
+    <?php endif; ?>
     <button type="submit" class="btn btn-primary"><?= $bookmark === null ? 'Save' : 'Save changes' ?></button>
 </form>
 <p><a href="/bookmarks">← Back to bookmarks</a></p>
