@@ -13,9 +13,6 @@
     <div class="container topbar-inner">
         <a class="brand" href="/bookmarks"><span class="logo">V</span> VAULTLY</a>
         <nav>
-            <?php if (($_COOKIE['collapse_panel'] ?? '') === '1'): ?>
-                <button type="button" id="filter-btn" class="btn">Filter</button>
-            <?php endif; ?>
             <a class="btn btn-primary" href="/bookmarks/new">Add bookmark</a>
             <div class="dropdown">
                 <a href="/bookmarks" class="dropdown-toggle">Bookmarks ▾</a>

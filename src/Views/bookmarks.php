@@ -14,6 +14,9 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="white"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="white"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="white"/></svg>
             </button>
             <button type="submit" class="btn">Search</button>
+            <?php if ($prefs['collapse_side_panel']): ?>
+                <button type="button" id="filter-btn" class="btn">Filter</button>
+            <?php endif; ?>
         </form>
         <form method="get" action="/bookmarks" id="config-panel" class="config-panel" hidden>
             <input type="hidden" name="q" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
