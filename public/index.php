@@ -76,6 +76,29 @@ if ($method === 'GET' && $path === '/api/v1/health') {
     exit;
 }
 
+// Public shared-bookmarks listing: no login required, same privacy rules as share links.
+if ($method === 'GET' && $path === '/shared') {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $rows = $pdo->query(
+        'SELECT b.id, b.url, b.title, b.description, b.created_at FROM bookmarks b
+         WHERE EXISTS (SELECT 1 FROM share_links sl WHERE sl.bookmark_id = b.id AND sl.revoked_at IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM user_settings us WHERE us.user_id = b.user_id
+                           AND (us.enable_sharing = 0 OR us.enable_public_sharing = 0))
+         ORDER BY b.created_at DESC'
+    )->fetchAll();
+    $bookmarks = [];
+    foreach ($rows as $row) {
+        $tagStmt = $pdo->prepare(
+            'SELECT t.name FROM tags t JOIN bookmark_tags bt ON bt.tag_id = t.id
+             WHERE bt.bookmark_id = :id ORDER BY t.name'
+        );
+        $tagStmt->execute(['id' => $row['id']]);
+        $bookmarks[] = $row + ['tags' => $tagStmt->fetchAll(PDO::FETCH_COLUMN)];
+    }
+    render('shared_list.php', ['bookmarks' => $bookmarks, 'user' => null]);
+    exit;
+}
+
 // Public share link: no login required, shows only title/URL/description/tags.
 if ($method === 'GET' && preg_match('#^/s/([a-f0-9]{64})$#', $path, $m)) {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));

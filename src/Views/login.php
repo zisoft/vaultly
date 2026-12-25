@@ -17,6 +17,7 @@
         <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
         <button type="submit" class="btn btn-primary">Sign in</button>
     </form>
+    <p><a href="/shared">View shared bookmarks</a></p>
 </main>
 </body>
 </html>
