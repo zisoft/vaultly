@@ -182,6 +182,17 @@ final class BookmarkRepository
         return $stmt->fetchAll();
     }
 
+    /** @return array{total:int, unread:int} */
+    public static function counts(PDO $pdo, int $userId): array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) AS total, SUM(is_read = 0) AS unread FROM bookmarks WHERE user_id = :uid'
+        );
+        $stmt->execute(['uid' => $userId]);
+        $row = $stmt->fetch();
+        return ['total' => (int) $row['total'], 'unread' => (int) $row['unread']];
+    }
+
     /** @return string[] */
     private static function tagsFor(PDO $pdo, int $bookmarkId): array
     {

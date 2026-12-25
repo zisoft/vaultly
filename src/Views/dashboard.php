@@ -14,11 +14,19 @@
     </form>
 </header>
 <main>
-    <h1>Your bookmarks</h1>
-    <p><a href="/bookmarks">Your bookmarks</a></p>
-    <?php if ($user['role'] === 'admin'): ?>
-        <p><a href="/users">Manage users</a></p>
-    <?php endif; ?>
+    <h1>Vaultly</h1>
+    <p><?= (int) $counts['total'] ?> bookmarks, <?= (int) $counts['unread'] ?> unread.</p>
+    <nav>
+        <ul>
+            <li><a href="/bookmarks">Your bookmarks</a></li>
+            <li><a href="/bookmarks/import">Import bookmarks</a></li>
+            <li><a href="/bookmarks/export">Export bookmarks</a></li>
+            <li><a href="/tokens">API tokens</a></li>
+            <?php if ($user['role'] === 'admin'): ?>
+                <li><a href="/users">Manage users</a></li>
+            <?php endif; ?>
+        </ul>
+    </nav>
 </main>
 </body>
 </html>

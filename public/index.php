@@ -73,7 +73,11 @@ if ($method === 'GET' && $path === '/') {
     if ($user === null) {
         redirect('/login');
     }
-    render('dashboard.php', ['user' => $user, 'csrf' => Auth::csrfToken()]);
+    render('dashboard.php', [
+        'user' => $user,
+        'csrf' => Auth::csrfToken(),
+        'counts' => BookmarkRepository::counts(Database::pdo(Config::load(dirname(__DIR__))), $user['id']),
+    ]);
     exit;
 }
 
