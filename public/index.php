@@ -355,7 +355,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
     }
     unset($b);
     $back = $activeBundle !== null ? '/bundles/' . $activeBundle
-        : ($filters['archived'] ?? 'active') === 'archived' ? '/bookmarks?archived=archived' : '/bookmarks';
+        : ((($filters['archived'] ?? 'active') === 'archived') ? '/bookmarks?archived=archived' : '/bookmarks');
     render('bookmarks.php', [
         'bookmarks' => $bookmarks,
         'back' => $back,
