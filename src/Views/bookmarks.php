@@ -184,7 +184,7 @@
                     <?php endif; ?>
                 <?php endif; ?>
                 <li><a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"
-                       class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>"><?php if ($isGroupStart): ?><strong><?= htmlspecialchars(mb_substr($t['name'], 0, 1)) ?></strong><?= htmlspecialchars(mb_substr($t['name'], 1)) ?><?php else: ?><?= htmlspecialchars($t['name']) ?><?php endif; ?></a></li>
+                       class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>"><?php if ($isGroupStart): ?><strong><?= htmlspecialchars(mb_strtoupper(mb_substr($t['name'], 0, 1))) ?></strong><?= htmlspecialchars(mb_substr($t['name'], 1)) ?><?php else: ?><?= htmlspecialchars($t['name']) ?><?php endif; ?></a></li>
             <?php endforeach; ?>
         </ul>
     </aside>
