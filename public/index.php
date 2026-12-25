@@ -247,11 +247,17 @@ if ($method === 'POST' && preg_match('#^/users/(\d+)/(deactivate|activate)$#', $
 
 function requireUser(): array
 {
-    $user = Auth::currentUser();
-    if ($user === null) {
+    // Re-validate against the DB: a session must not outlive its user row.
+    $session = Auth::currentUser();
+    if ($session === null) {
         redirect('/login');
     }
-    return $user;
+    $user = UserRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), $session['id']);
+    if ($user === null || $user['is_active'] !== 1) {
+        Auth::logout();
+        redirect('/login');
+    }
+    return ['id' => $user['id'], 'username' => $user['username'], 'role' => $user['role']];
 }
 
 function bookmarkFormValues(array $input): array
