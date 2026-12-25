@@ -17,6 +17,7 @@ spl_autoload_register(static function (string $class): void {
 
 use Vaultly\Auth;
 use Vaultly\BookmarkRepository;
+use Vaultly\BundleRepository;
 use Vaultly\Config;
 use Vaultly\NetscapeExport;
 use Vaultly\NetscapeImport;
@@ -328,23 +329,29 @@ if ($method === 'GET' && $path === '/bookmarks') {
     }
     $filters['sort'] ??= 'newest';
     $filters['shared'] ??= 'all';
+    renderBookmarkList($pdo, $user, $filters, max(1, (int) ($_GET['page'] ?? 1)));
+    exit;
+}
+
+function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?int $activeBundle = null): void
+{
     $perPage = 25;
-    $page = max(1, (int) ($_GET['page'] ?? 1));
     $total = BookmarkRepository::countFor($pdo, $user['id'], $filters);
     $pages = max(1, (int) ceil($total / $perPage));
     $page = min($page, $pages);
     $displayFilters = [
         'q' => $filters['q'] ?? '', 'tags' => $filters['tags'] ?? [],
         'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
-        'sort' => $filters['sort'], 'shared' => $filters['shared'], 'page' => $page,
+        'sort' => $filters['sort'] ?? 'newest', 'shared' => $filters['shared'] ?? 'all', 'page' => $page,
     ];
     render('bookmarks.php', [
         'bookmarks' => BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage),
         'filters' => $displayFilters,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
+        'bundles' => BundleRepository::listForUser($pdo, $user['id']),
+        'active_bundle' => $activeBundle,
         'page' => $page, 'pages' => $pages,
     ]);
-    exit;
 }
 
 if ($method === 'GET' && $path === '/bookmarks/new') {
@@ -699,6 +706,186 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/(share|unshare)$#', $pa
         redirect('/bookmarks/' . $m[1]);
     }
     exit;
+}
+
+// --- Bundles (saved filter sets) ---
+
+function parseBundleInput(array $input): array
+{
+    $name = trim((string) ($input['name'] ?? ''));
+    if ($name === '' || strlen($name) > 100) {
+        return [[], 'Name is required (max 100 characters).'];
+    }
+    $isRead = match ($input['is_read'] ?? '') {
+        '' => null,
+        '0' => 0,
+        '1' => 1,
+        default => null,
+    };
+    if (($input['is_read'] ?? '') !== '' && !in_array($input['is_read'], ['0', '1'], true)) {
+        return [[], 'Invalid reading state.'];
+    }
+    if (!in_array($input['shared'] ?? 'all', ['all', 'shared', 'not_shared'], true)) {
+        return [[], 'Invalid sharing state.'];
+    }
+    $lists = [];
+    foreach (['search_terms', 'tags_any', 'tags_required', 'tags_excluded'] as $field) {
+        $list = BundleRepository::splitList((string) ($input[$field] ?? ''));
+        if (count($list) > 20 || array_filter($list, fn($v) => strlen($v) > 100)) {
+            return [[], 'At most 20 entries of max 100 characters per list.'];
+        }
+        $lists[$field] = $list;
+    }
+    return [[
+        'name' => $name, 'search_terms' => $lists['search_terms'], 'tags_any' => $lists['tags_any'],
+        'tags_required' => $lists['tags_required'], 'tags_excluded' => $lists['tags_excluded'],
+        'is_read' => $isRead, 'shared' => $input['shared'] ?? 'all',
+    ], null];
+}
+
+function bundleFormValues(?array $bundle, array $input = []): array
+{
+    if ($bundle !== null) {
+        return [
+            'name' => $bundle['name'],
+            'search_terms' => implode(', ', BundleRepository::splitList($bundle['search_terms'])),
+            'tags_any' => implode(', ', BundleRepository::splitList($bundle['tags_any'])),
+            'tags_required' => implode(', ', BundleRepository::splitList($bundle['tags_required'])),
+            'tags_excluded' => implode(', ', BundleRepository::splitList($bundle['tags_excluded'])),
+            'is_read' => $bundle['is_read'] === null ? '' : (string) $bundle['is_read'],
+            'shared' => $bundle['shared'],
+        ];
+    }
+    return [
+        'name' => (string) ($input['name'] ?? ''),
+        'search_terms' => (string) ($input['search_terms'] ?? ''),
+        'tags_any' => (string) ($input['tags_any'] ?? ''),
+        'tags_required' => (string) ($input['tags_required'] ?? ''),
+        'tags_excluded' => (string) ($input['tags_excluded'] ?? ''),
+        'is_read' => (string) ($input['is_read'] ?? ''),
+        'shared' => (string) ($input['shared'] ?? 'all'),
+    ];
+}
+
+if ($method === 'GET' && $path === '/bundles') {
+    $user = requireUser();
+    render('bundles.php', ['bundles' => BundleRepository::listForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/bundles/new') {
+    requireUser();
+    render('bundle_form.php', ['bundle' => null, 'action' => '/bundles', 'values' => [], 'error' => null]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/bundles') {
+    $user = requireUser();
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('bundle_form.php', ['bundle' => null, 'action' => '/bundles', 'values' => bundleFormValues(null, $_POST), 'error' => 'Invalid form. Please try again.'], 403);
+        exit;
+    }
+    [$data, $error] = parseBundleInput($_POST);
+    if ($error !== null) {
+        render('bundle_form.php', ['bundle' => null, 'action' => '/bundles', 'values' => bundleFormValues(null, $_POST), 'error' => $error], 400);
+        exit;
+    }
+    BundleRepository::create(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $data);
+    redirect('/bundles');
+}
+
+if ($method === 'GET' && $path === '/bundles/preview') {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $filters = [];
+    if (trim((string) ($_GET['search_terms'] ?? '')) !== '') {
+        $filters['terms'] = BundleRepository::splitList($_GET['search_terms']);
+    }
+    if (trim((string) ($_GET['tags_any'] ?? '')) !== '') {
+        $filters['any_tags'] = BundleRepository::splitList($_GET['tags_any']);
+    }
+    if (trim((string) ($_GET['tags_required'] ?? '')) !== '') {
+        $filters['tags'] = BundleRepository::splitList($_GET['tags_required']);
+    }
+    if (trim((string) ($_GET['tags_excluded'] ?? '')) !== '') {
+        $filters['exclude_tags'] = BundleRepository::splitList($_GET['tags_excluded']);
+    }
+    if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
+        $filters['is_read'] = (int) $_GET['is_read'];
+    }
+    if (in_array($_GET['shared'] ?? null, ['all', 'shared', 'not_shared'], true)) {
+        $filters['shared'] = $_GET['shared'];
+    }
+    apiJson(200, [
+        'count' => BookmarkRepository::countFor($pdo, $user['id'], $filters),
+        'bookmarks' => array_map(fn($b) => [
+            'url' => $b['url'], 'title' => $b['title'], 'description' => $b['description'],
+            'created_at' => $b['created_at'],
+        ], BookmarkRepository::listFor($pdo, $user['id'], $filters, 8)),
+    ]);
+}
+
+if ($method === 'GET' && preg_match('#^/bundles/(\d+)$#', $path, $m)) {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $bundle = BundleRepository::findById($pdo, (int) $m[1], $user['id']);
+    if ($bundle === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    renderBookmarkList($pdo, $user, BundleRepository::filtersFrom($bundle), max(1, (int) ($_GET['page'] ?? 1)), (int) $m[1]);
+    exit;
+}
+
+if ($method === 'GET' && preg_match('#^/bundles/(\d+)/edit$#', $path, $m)) {
+    $user = requireUser();
+    $bundle = BundleRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1], $user['id']);
+    if ($bundle === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    render('bundle_form.php', ['bundle' => $bundle, 'action' => '/bundles/' . $m[1], 'values' => bundleFormValues($bundle), 'error' => null]);
+    exit;
+}
+
+if ($method === 'POST' && preg_match('#^/bundles/(\d+)$#', $path, $m)) {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $bundle = BundleRepository::findById($pdo, (int) $m[1], $user['id']);
+    if ($bundle === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('bundle_form.php', ['bundle' => $bundle, 'action' => '/bundles/' . $m[1], 'values' => bundleFormValues(null, $_POST), 'error' => 'Invalid form. Please try again.'], 403);
+        exit;
+    }
+    [$data, $error] = parseBundleInput($_POST);
+    if ($error !== null) {
+        render('bundle_form.php', ['bundle' => $bundle, 'action' => '/bundles/' . $m[1], 'values' => bundleFormValues(null, $_POST), 'error' => $error], 400);
+        exit;
+    }
+    BundleRepository::update($pdo, (int) $m[1], $user['id'], $data);
+    redirect('/bundles');
+}
+
+if ($method === 'POST' && preg_match('#^/bundles/(\d+)/(delete|move-up|move-down)$#', $path, $m)) {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (BundleRepository::findById($pdo, (int) $m[1], $user['id']) === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    match ($m[2]) {
+        'delete' => BundleRepository::delete($pdo, (int) $m[1], $user['id']),
+        'move-up' => BundleRepository::move($pdo, (int) $m[1], $user['id'], 'up'),
+        'move-down' => BundleRepository::move($pdo, (int) $m[1], $user['id'], 'down'),
+    };
+    redirect('/bundles');
 }
 
 if (str_starts_with($path, '/api/')) {

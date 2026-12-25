@@ -77,5 +77,21 @@ CREATE TABLE IF NOT EXISTS user_settings (
     CONSTRAINT fk_settings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS bundles (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    search_terms TEXT NULL,
+    tags_any TEXT NULL,
+    tags_required TEXT NULL,
+    tags_excluded TEXT NULL,
+    is_read TINYINT(1) NULL,
+    shared VARCHAR(20) NOT NULL DEFAULT 'all',
+    position INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_user_pos (user_id, position),
+    CONSTRAINT fk_bundles_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Idempotent migration for databases created before the `name` column existed.
 ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS name VARCHAR(100) NULL AFTER user_id;

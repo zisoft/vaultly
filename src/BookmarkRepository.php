@@ -156,6 +156,26 @@ final class BookmarkRepository
                    OR b.url LIKE :q3 ESCAPE '!')";
             $params['q1'] = $params['q2'] = $params['q3'] = $like;
         }
+        foreach (($filters['terms'] ?? []) as $i => $term) {
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term) . '%';
+            $sql .= " AND (b.title LIKE :term{$i}a ESCAPE '!' OR b.description LIKE :term{$i}b ESCAPE '!'
+                   OR b.url LIKE :term{$i}c ESCAPE '!')";
+            $params['term' . $i . 'a'] = $params['term' . $i . 'b'] = $params['term' . $i . 'c'] = $like;
+        }
+        if (!empty($filters['any_tags'])) {
+            $conds = [];
+            foreach ($filters['any_tags'] as $i => $tag) {
+                $conds[] = 'EXISTS (SELECT 1 FROM bookmark_tags bt2 JOIN tags t2 ON t2.id = bt2.tag_id
+                              WHERE bt2.bookmark_id = b.id AND t2.name = :any' . $i . ')';
+                $params['any' . $i] = $tag;
+            }
+            $sql .= ' AND (' . implode(' OR ', $conds) . ')';
+        }
+        foreach (($filters['exclude_tags'] ?? []) as $i => $tag) {
+            $sql .= ' AND NOT EXISTS (SELECT 1 FROM bookmark_tags bt2 JOIN tags t2 ON t2.id = bt2.tag_id
+                        WHERE bt2.bookmark_id = b.id AND t2.name = :exc' . $i . ')';
+            $params['exc' . $i] = $tag;
+        }
         return $sql;
     }
 
