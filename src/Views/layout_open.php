@@ -11,10 +11,17 @@
 <body>
 <header class="topbar">
     <div class="container topbar-inner">
-        <a class="brand" href="/"><span class="logo">V</span> VAULTLY</a>
+        <a class="brand" href="/bookmarks"><span class="logo">V</span> VAULTLY</a>
         <nav>
             <a class="btn btn-primary" href="/bookmarks/new">Add bookmark</a>
-            <a href="/bookmarks">Bookmarks</a>
+            <div class="dropdown">
+                <a href="/bookmarks" class="dropdown-toggle">Bookmarks ▾</a>
+                <div class="dropdown-menu">
+                    <a href="/bookmarks">Active</a>
+                    <a href="/bookmarks?archived=archived">Archived</a>
+                    <a href="/bookmarks?untagged=1">Untagged</a>
+                </div>
+            </div>
             <a href="/tokens">API tokens</a>
             <?php if (($user['role'] ?? '') === 'admin'): ?>
                 <a href="/users">Users</a>

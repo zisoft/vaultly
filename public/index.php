@@ -102,19 +102,6 @@ if ($method === 'GET' && preg_match('#^/s/([a-f0-9]{64})$#', $path, $m)) {
 
 Auth::start();
 
-if ($method === 'GET' && $path === '/') {
-    $user = Auth::currentUser();
-    if ($user === null) {
-        redirect('/login');
-    }
-    render('dashboard.php', [
-        'user' => $user,
-        'csrf' => Auth::csrfToken(),
-        'counts' => BookmarkRepository::counts(Database::pdo(Config::load(dirname(__DIR__))), $user['id']),
-    ]);
-    exit;
-}
-
 if ($method === 'GET' && $path === '/login') {
     if (Auth::currentUser() !== null) {
         redirect('/bookmarks');
@@ -316,9 +303,12 @@ if ($method === 'GET' && $path === '/bookmarks') {
     if (in_array($_GET['archived'] ?? null, ['archived', 'all'], true)) {
         $filters['archived'] = $_GET['archived'];
     }
+    if (($_GET['untagged'] ?? '') === '1') {
+        $filters['untagged'] = true;
+    }
     $hasExplicitFilter = array_key_exists('q', $_GET) || array_key_exists('tag', $_GET)
         || array_key_exists('is_read', $_GET) || array_key_exists('sort', $_GET) || array_key_exists('shared', $_GET)
-        || array_key_exists('archived', $_GET);
+        || array_key_exists('archived', $_GET) || array_key_exists('untagged', $_GET);
     if (($_GET['save_default'] ?? '') === '1' && isset($filters['sort'], $filters['shared'])) {
         UserSettings::save($pdo, $user['id'], [
             'sort' => $filters['sort'], 'is_read' => $filters['is_read'] ?? null, 'shared' => $filters['shared'],
@@ -348,7 +338,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         'q' => $filters['q'] ?? '', 'tags' => $filters['tags'] ?? [],
         'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
         'sort' => $filters['sort'] ?? 'newest', 'shared' => $filters['shared'] ?? 'all', 'page' => $page,
-        'archived' => $filters['archived'] ?? 'active',
+        'archived' => $filters['archived'] ?? 'active', 'untagged' => !empty($filters['untagged']) ? '1' : '',
     ];
     render('bookmarks.php', [
         'bookmarks' => BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage),
@@ -639,6 +629,9 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         }
         if (in_array($_GET['archived'] ?? null, ['active', 'archived', 'all'], true)) {
             $filters['archived'] = $_GET['archived'];
+        }
+        if (($_GET['untagged'] ?? '') === '1') {
+            $filters['untagged'] = true;
         }
         apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters)));
     }
