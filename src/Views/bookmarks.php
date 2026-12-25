@@ -73,7 +73,7 @@
                         <?php if (($filters['archived'] ?? 'active') === 'archived'): ?>
                             <input type="hidden" name="archived_view" value="1">
                         <?php endif; ?>
-                        <button type="submit" class="btn-link"><?= ($filters['archived'] ?? 'active') === 'archived' ? 'Unarchive' : 'Archive' ?></button>
+                        <button type="submit" class="action-btn"><?= ($filters['archived'] ?? 'active') === 'archived' ? 'Unarchive' : 'Archive' ?></button>
                     </form> |
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline confirm-delete">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
