@@ -74,6 +74,19 @@
     </select></label>
     <p><small>In strict mode, tags must be prefixed with a hash (#). In lax mode, words matching an existing tag are also treated as tag searches.</small></p>
 
+    <h2>Sharing &amp; creation defaults</h2>
+    <label class="checkbox"><input type="checkbox" name="enable_sharing" value="1" <?= $prefs['enable_sharing'] ? 'checked' : '' ?>> Enable bookmark sharing</label>
+    <p><small>Allows creating share links for bookmarks. Disabling this feature will hide all previously shared bookmarks from other users.</small></p>
+
+    <label class="checkbox"><input type="checkbox" name="enable_public_sharing" value="1" <?= $prefs['enable_public_sharing'] ? 'checked' : '' ?>> Enable public bookmark sharing</label>
+    <p><small>Makes shared bookmarks publicly accessible, without requiring a login. Anyone with a link can view shared bookmarks.</small></p>
+
+    <label class="checkbox"><input type="checkbox" name="unread_by_default" value="1" <?= $prefs['unread_by_default'] ? 'checked' : '' ?>> Create bookmarks as unread by default</label>
+    <p><small>Sets the default state for the &ldquo;Read&rdquo; option when creating a new bookmark. This can be overridden when creating each new bookmark.</small></p>
+
+    <label class="checkbox"><input type="checkbox" name="shared_by_default" value="1" <?= $prefs['shared_by_default'] ? 'checked' : '' ?>> Create bookmarks as shared by default</label>
+    <p><small>Sets the default state for the &ldquo;Share&rdquo; option when creating a new bookmark: a share link is created automatically. Requires sharing and public sharing to be enabled.</small></p>
+
     <h2>Auto Tagging</h2>
     <label><textarea name="auto_tagging" rows="6" style="font-family: ui-monospace, monospace;"><?= htmlspecialchars($prefs['auto_tagging']) ?></textarea></label>
     <p><small>Automatically adds tags to bookmarks based on predefined rules. Each line is a single rule that maps a URL to one or more tags. For example:</small></p>

@@ -87,6 +87,12 @@ if ($method === 'GET' && preg_match('#^/s/([a-f0-9]{64})$#', $path, $m)) {
         $row = $stmt->fetch();
         $bookmark = $row === false ? null : $row;
         if ($bookmark !== null) {
+            $ownerPrefs = UserSettings::getDisplay($pdo, (int) $bookmark['user_id']);
+            if (!$ownerPrefs['enable_sharing'] || !$ownerPrefs['enable_public_sharing']) {
+                $bookmark = null;
+            }
+        }
+        if ($bookmark !== null) {
             $tagStmt = $pdo->prepare(
                 'SELECT t.name FROM tags t JOIN bookmark_tags bt ON bt.tag_id = t.id
                  WHERE bt.bookmark_id = :id ORDER BY t.name'
@@ -420,6 +426,10 @@ if ($method === 'POST' && $path === '/settings') {
         'collapse_side_panel' => ($_POST['collapse_side_panel'] ?? '') === '1',
         'tag_grouping' => in_array($_POST['tag_grouping'] ?? null, ['disabled', 'alphabetical'], true) ? $_POST['tag_grouping'] : 'disabled',
         'auto_tagging' => (string) ($_POST['auto_tagging'] ?? ''),
+        'enable_sharing' => ($_POST['enable_sharing'] ?? '') === '1',
+        'enable_public_sharing' => ($_POST['enable_public_sharing'] ?? '') === '1',
+        'unread_by_default' => ($_POST['unread_by_default'] ?? '') === '1',
+        'shared_by_default' => ($_POST['shared_by_default'] ?? '') === '1',
     ]);
     setcookie('collapse_panel', ($_POST['collapse_side_panel'] ?? '') === '1' ? '1' : '0', time() + 86400 * 365, '/', '', Auth::isHttps(), false);
     // Theme rides in a cookie so the layout can apply it before any DB work.
@@ -500,8 +510,9 @@ if ($method === 'GET' && $path === '/bookmarks/metadata') {
 }
 
 if ($method === 'GET' && $path === '/bookmarks/new') {
-    requireUser();
-    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => [], 'error' => null, 'csrf' => Auth::csrfToken()]);
+    $user = requireUser();
+    $prefs = UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id']);
+    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => ['is_read' => $prefs['unread_by_default'] ? 0 : 1], 'error' => null, 'csrf' => Auth::csrfToken()]);
     exit;
 }
 
@@ -524,8 +535,12 @@ if ($method === 'POST' && $path === '/bookmarks') {
         $showForm('You already saved this URL.', 409);
     }
     try {
-        $rules = AutoTagging::parse(UserSettings::getDisplay($pdo, $user['id'])['auto_tagging']);
+        $prefs = UserSettings::getDisplay($pdo, $user['id']);
+        $rules = AutoTagging::parse($prefs['auto_tagging']);
         $id = BookmarkRepository::create($pdo, $user['id'], $data, null, $rules);
+        if ($prefs['shared_by_default'] && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
+            ShareRepository::create($pdo, $id);
+        }
     } catch (Throwable $e) {
         $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
     }
@@ -543,6 +558,7 @@ if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)$#', $path, $m)) {
         'bookmark' => $bookmark,
         'csrf' => Auth::csrfToken(),
         'has_share' => ShareRepository::hasActive(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1]),
+        'sharing_enabled' => UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['enable_sharing'],
     ]);
     exit;
 }
@@ -806,7 +822,11 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
             jsonError(409, 'conflict', 'URL already saved.');
         }
         try {
-            $id = BookmarkRepository::create($pdo, $user['id'], $data, null, AutoTagging::parse(UserSettings::getDisplay($pdo, $user['id'])['auto_tagging']));
+            $prefs = UserSettings::getDisplay($pdo, $user['id']);
+            $id = BookmarkRepository::create($pdo, $user['id'], $data, null, AutoTagging::parse($prefs['auto_tagging']));
+            if ($prefs['shared_by_default'] && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
+                ShareRepository::create($pdo, $id);
+            }
         } catch (Throwable $e) {
             if ((string) $e->getCode() === '23000') {
                 jsonError(409, 'conflict', 'URL already saved.');
@@ -870,6 +890,10 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/(share|unshare)$#', $pa
         exit;
     }
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    if (!UserSettings::getDisplay($pdo, $user['id'])['enable_sharing']) {
         render('forbidden.php', [], 403);
         exit;
     }
