@@ -6,3 +6,9 @@ input { padding: .5rem; }
 button { padding: .5rem 1rem; cursor: pointer; }
 .error { color: #b00020; }
 header { display: flex; justify-content: space-between; align-items: center; }
+.filters { display: flex; gap: .5rem; flex-wrap: wrap; }
+.bookmark { border-top: 1px solid #ddd; padding: 1rem 0; }
+.read { color: #2e7d32; font-size: .8em; }
+.unread { color: #b00020; font-size: .8em; }
+form.inline { display: inline; }
+.checkbox { display: flex; gap: .5rem; align-items: center; }

@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vaultly;
+
+use PDO;
+
+final class BookmarkRepository
+{
+    /**
+     * Validate raw form input. Returns [normalized data, error|null].
+     * Data keys: url, title, description, notes, is_read, tags (string[]).
+     */
+    public static function validate(array $input): array
+    {
+        $url = trim((string) ($input['url'] ?? ''));
+        $title = trim((string) ($input['title'] ?? ''));
+        $description = trim((string) ($input['description'] ?? ''));
+        $notes = trim((string) ($input['notes'] ?? ''));
+        $isRead = ($input['is_read'] ?? null) === '1';
+        $tags = [];
+        $seen = [];
+        foreach (explode(',', (string) ($input['tags'] ?? '')) as $raw) {
+            $name = trim($raw);
+            if ($name === '' || isset($seen[strtolower($name)])) {
+                continue;
+            }
+            if (strlen($name) > 100 || preg_match('/[\x00-\x1F]/', $name)) {
+                return [[], 'Tags must be at most 100 characters and contain no control characters.'];
+            }
+            $seen[strtolower($name)] = true;
+            $tags[] = $name;
+        }
+
+        if ($url === '' || strlen($url) > 2048 || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return [[], 'URL must be a valid URL (max 2048 characters).'];
+        }
+        if (strlen($title) > 255) {
+            return [[], 'Title must be at most 255 characters.'];
+        }
+        if (count($tags) > 20) {
+            return [[], 'At most 20 tags per bookmark.'];
+        }
+        return [[
+            'url' => $url,
+            'title' => $title,
+            'description' => $description === '' ? null : $description,
+            'notes' => $notes === '' ? null : $notes,
+            'is_read' => $isRead,
+            'tags' => $tags,
+        ], null];
+    }
+
+    public static function findByUrl(PDO $pdo, int $userId, string $url): ?array
+    {
+        $stmt = $pdo->prepare('SELECT id FROM bookmarks WHERE user_id = :uid AND url = :url');
+        $stmt->execute(['uid' => $userId, 'url' => $url]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    /** @return array<string,mixed>|null bookmark row + 'tags' (string[]) */
+    public static function findById(PDO $pdo, int $id, int $userId): ?array
+    {
+        $stmt = $pdo->prepare('SELECT * FROM bookmarks WHERE id = :id AND user_id = :uid');
+        $stmt->execute(['id' => $id, 'uid' => $userId]);
+        $row = $stmt->fetch();
+        if ($row === false) {
+            return null; // not found or not yours — indistinguishable on purpose
+        }
+        $row['tags'] = self::tagsFor($pdo, $id);
+        return $row;
+    }
+
+    /** @param array<string,mixed> $data validated data */
+    public static function create(PDO $pdo, int $userId, array $data): int
+    {
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'INSERT INTO bookmarks (user_id, url, title, description, notes, is_read)
+                 VALUES (:uid, :url, :title, :description, :notes, :is_read)'
+            )->execute([
+                'uid' => $userId, 'url' => $data['url'], 'title' => $data['title'],
+                'description' => $data['description'], 'notes' => $data['notes'],
+                'is_read' => $data['is_read'] ? 1 : 0,
+            ]);
+            $id = (int) $pdo->lastInsertId();
+            self::syncTags($pdo, $id, $data['tags']);
+            $pdo->commit();
+            return $id;
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** @param array<string,mixed> $data validated data */
+    public static function update(PDO $pdo, int $id, int $userId, array $data): void
+    {
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'UPDATE bookmarks SET url = :url, title = :title, description = :description,
+                 notes = :notes, is_read = :is_read
+                 WHERE id = :id AND user_id = :uid'
+            )->execute([
+                'id' => $id, 'uid' => $userId, 'url' => $data['url'], 'title' => $data['title'],
+                'description' => $data['description'], 'notes' => $data['notes'],
+                'is_read' => $data['is_read'] ? 1 : 0,
+            ]);
+            self::syncTags($pdo, $id, $data['tags']);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    public static function delete(PDO $pdo, int $id, int $userId): void
+    {
+        $pdo->prepare('DELETE FROM bookmarks WHERE id = :id AND user_id = :uid')
+            ->execute(['id' => $id, 'uid' => $userId]);
+    }
+
+    /**
+     * @param array{tag?:string, is_read?:int, q?:string} $filters
+     * @return array<int, array<string,mixed>> rows with 'tags' (string[])
+     */
+    public static function listFor(PDO $pdo, int $userId, array $filters): array
+    {
+        $sql = 'SELECT b.*, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR \'|\') AS tag_list
+                FROM bookmarks b
+                LEFT JOIN bookmark_tags bt ON bt.bookmark_id = b.id
+                LEFT JOIN tags t ON t.id = bt.tag_id
+                WHERE b.user_id = :uid';
+        $params = ['uid' => $userId];
+        if (!empty($filters['tag'])) {
+            $sql .= ' AND EXISTS (SELECT 1 FROM bookmark_tags bt2
+                        JOIN tags t2 ON t2.id = bt2.tag_id
+                        WHERE bt2.bookmark_id = b.id AND t2.name = :tag)';
+            $params['tag'] = $filters['tag'];
+        }
+        if (isset($filters['is_read'])) {
+            $sql .= ' AND b.is_read = :is_read';
+            $params['is_read'] = $filters['is_read'];
+        }
+        if (!empty($filters['q'])) {
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']) . '%';
+            $sql .= " AND (b.title LIKE :q1 ESCAPE '!' OR b.description LIKE :q2 ESCAPE '!'
+                   OR b.url LIKE :q3 ESCAPE '!')";
+            $params['q1'] = $params['q2'] = $params['q3'] = $like;
+        }
+        $sql .= ' GROUP BY b.id ORDER BY b.created_at DESC, b.id DESC';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$row) {
+            $row['tags'] = $row['tag_list'] === null ? [] : explode('|', $row['tag_list']);
+            unset($row['tag_list']);
+        }
+        return $rows;
+    }
+
+    /** @return string[] */
+    private static function tagsFor(PDO $pdo, int $bookmarkId): array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT t.name FROM tags t
+             JOIN bookmark_tags bt ON bt.tag_id = t.id
+             WHERE bt.bookmark_id = :id ORDER BY t.name'
+        );
+        $stmt->execute(['id' => $bookmarkId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** @param string[] $names */
+    private static function syncTags(PDO $pdo, int $bookmarkId, array $names): void
+    {
+        $pdo->prepare('DELETE FROM bookmark_tags WHERE bookmark_id = :id')
+            ->execute(['id' => $bookmarkId]);
+        foreach ($names as $name) {
+            $stmt = $pdo->prepare('SELECT id FROM tags WHERE name = :name');
+            $stmt->execute(['name' => $name]);
+            $tagId = $stmt->fetchColumn();
+            if ($tagId === false) {
+                $pdo->prepare('INSERT INTO tags (name) VALUES (:name)')->execute(['name' => $name]);
+                $tagId = (int) $pdo->lastInsertId();
+            }
+            $pdo->prepare('INSERT IGNORE INTO bookmark_tags (bookmark_id, tag_id) VALUES (:bid, :tid)')
+                ->execute(['bid' => $bookmarkId, 'tid' => $tagId]);
+        }
+    }
+}

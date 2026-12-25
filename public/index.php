@@ -16,6 +16,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 use Vaultly\Auth;
+use Vaultly\BookmarkRepository;
 use Vaultly\Config;
 use Vaultly\Database;
 use Vaultly\UserRepository;
@@ -212,6 +213,164 @@ if ($method === 'POST' && preg_match('#^/users/(\d+)/(deactivate|activate)$#', $
     }
     UserRepository::setActive($pdo, $target['id'], $m[2] === 'activate');
     redirect('/users');
+}
+
+// --- Bookmarks (owner only) ---
+
+function requireUser(): array
+{
+    $user = Auth::currentUser();
+    if ($user === null) {
+        redirect('/login');
+    }
+    return $user;
+}
+
+function bookmarkFormValues(array $input): array
+{
+    return [
+        'url' => (string) ($input['url'] ?? ''),
+        'title' => (string) ($input['title'] ?? ''),
+        'description' => (string) ($input['description'] ?? ''),
+        'notes' => (string) ($input['notes'] ?? ''),
+        'tags' => (string) ($input['tags'] ?? ''),
+        'is_read' => ($input['is_read'] ?? null) === '1',
+    ];
+}
+
+function bookmarkFromRow(array $row): array
+{
+    return [
+        'url' => $row['url'], 'title' => $row['title'],
+        'description' => $row['description'] ?? '', 'notes' => $row['notes'] ?? '',
+        'tags' => implode(', ', $row['tags']), 'is_read' => (bool) $row['is_read'],
+    ];
+}
+
+if ($method === 'GET' && $path === '/bookmarks') {
+    $user = requireUser();
+    $filters = [];
+    if (trim((string) ($_GET['q'] ?? '')) !== '') {
+        $filters['q'] = trim((string) $_GET['q']);
+    }
+    if (trim((string) ($_GET['tag'] ?? '')) !== '') {
+        $filters['tag'] = trim((string) $_GET['tag']);
+    }
+    if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
+        $filters['is_read'] = (int) $_GET['is_read'];
+    }
+    $displayFilters = [
+        'q' => $filters['q'] ?? '', 'tag' => $filters['tag'] ?? '',
+        'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
+    ];
+    render('bookmarks.php', [
+        'bookmarks' => BookmarkRepository::listFor(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $filters),
+        'filters' => $displayFilters,
+        'csrf' => Auth::csrfToken(),
+    ]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/bookmarks/new') {
+    requireUser();
+    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => [], 'error' => null, 'csrf' => Auth::csrfToken()]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/bookmarks') {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $showForm = static function (?string $error, int $status = 200): void {
+        render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks',
+            'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken()], $status);
+        exit;
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        $showForm('Invalid form. Please try again.', 403);
+    }
+    [$data, $error] = BookmarkRepository::validate($_POST);
+    if ($error !== null) {
+        $showForm($error, 400);
+    }
+    if (BookmarkRepository::findByUrl($pdo, $user['id'], $data['url']) !== null) {
+        $showForm('You already saved this URL.', 409);
+    }
+    try {
+        $id = BookmarkRepository::create($pdo, $user['id'], $data);
+    } catch (Throwable $e) {
+        $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
+    }
+    redirect('/bookmarks/' . $id);
+}
+
+if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)$#', $path, $m)) {
+    $user = requireUser();
+    $bookmark = BookmarkRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1], $user['id']);
+    if ($bookmark === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    render('bookmark_view.php', ['bookmark' => $bookmark, 'csrf' => Auth::csrfToken()]);
+    exit;
+}
+
+if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)/edit$#', $path, $m)) {
+    $user = requireUser();
+    $bookmark = BookmarkRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1], $user['id']);
+    if ($bookmark === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    render('bookmark_form.php', ['bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
+        'values' => bookmarkFromRow($bookmark), 'error' => null, 'csrf' => Auth::csrfToken()]);
+    exit;
+}
+
+if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $bookmark = BookmarkRepository::findById($pdo, (int) $m[1], $user['id']);
+    if ($bookmark === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    $showForm = static function (?string $error, int $status = 200) use ($bookmark, $m): void {
+        render('bookmark_form.php', ['bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
+            'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken()], $status);
+        exit;
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        $showForm('Invalid form. Please try again.', 403);
+    }
+    [$data, $error] = BookmarkRepository::validate($_POST);
+    if ($error !== null) {
+        $showForm($error, 400);
+    }
+    $dup = BookmarkRepository::findByUrl($pdo, $user['id'], $data['url']);
+    if ($dup !== null && (int) $dup['id'] !== (int) $m[1]) {
+        $showForm('You already saved this URL.', 409);
+    }
+    try {
+        BookmarkRepository::update($pdo, (int) $m[1], $user['id'], $data);
+    } catch (Throwable $e) {
+        $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
+    }
+    redirect('/bookmarks/' . $m[1]);
+}
+
+if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) {
+    $user = requireUser();
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (BookmarkRepository::findById($pdo, (int) $m[1], $user['id']) === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    BookmarkRepository::delete($pdo, (int) $m[1], $user['id']);
+    redirect('/bookmarks');
 }
 
 if (str_starts_with($path, '/api/')) {
