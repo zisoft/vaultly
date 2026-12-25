@@ -41,11 +41,13 @@ final class BundleRepository
     /** @param array{name:string, search_terms:string[], tags_any:string[], tags_required:string[], tags_excluded:string[], is_read:int|null, shared:string} $data */
     public static function update(PDO $pdo, int $id, int $userId, array $data): void
     {
+        $params = self::params($userId, $data, 0);
+        unset($params['pos']); // position is not changed by an edit
         $pdo->prepare(
             'UPDATE bundles SET name = :name, search_terms = :terms, tags_any = :any,
              tags_required = :req, tags_excluded = :exc, is_read = :is_read, shared = :shared
              WHERE id = :id AND user_id = :uid'
-        )->execute([...self::params($userId, $data, 0), 'id' => $id, 'uid' => $userId]);
+        )->execute([...$params, 'id' => $id]);
     }
 
     public static function delete(PDO $pdo, int $id, int $userId): void
