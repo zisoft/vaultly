@@ -293,6 +293,20 @@ if ($method === 'GET' && $path === '/bookmarks') {
         $filters['tags'] = $m[1];
         $q = trim((string) preg_replace('/#\S+/', '', $q));
     }
+    if (UserSettings::getDisplay($pdo, $user['id'])['tag_search'] === 'lax' && $q !== '') {
+        // Lax mode: words matching an existing tag name become tag filters.
+        $knownTags = array_map('strtolower', array_column(BookmarkRepository::tagsForUser($pdo, $user['id']), 'name'));
+        $words = preg_split('/\s+/', $q) ?: [];
+        $kept = [];
+        foreach ($words as $word) {
+            if (in_array(strtolower($word), $knownTags, true)) {
+                $filters['tags'][] = $word;
+            } else {
+                $kept[] = $word;
+            }
+        }
+        $q = trim(implode(' ', $kept));
+    }
     if (trim((string) ($_GET['tag'] ?? '')) !== '') {
         $filters['tags'][] = trim((string) $_GET['tag']);
     }
@@ -338,7 +352,7 @@ if ($method === 'GET' && $path === '/bookmarks') {
 
 function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?int $activeBundle = null): void
 {
-    $perPage = 25;
+    $perPage = UserSettings::getDisplay($pdo, $user['id'])['per_page'];
     $total = BookmarkRepository::countFor($pdo, $user['id'], $filters);
     $pages = max(1, (int) ceil($total / $perPage));
     $page = min($page, $pages);
@@ -398,6 +412,10 @@ if ($method === 'POST' && $path === '/settings') {
         'show_notes' => ($_POST['show_notes'] ?? '') === '1',
         'actions' => $actions,
         'open_in' => in_array($_POST['open_in'] ?? null, ['new', 'same'], true) ? $_POST['open_in'] : 'new',
+        'per_page' => (int) ($_POST['per_page'] ?? 25),
+        'sticky_pagination' => ($_POST['sticky_pagination'] ?? '') === '1',
+        'hide_bundles' => ($_POST['hide_bundles'] ?? '') === '1',
+        'tag_search' => in_array($_POST['tag_search'] ?? null, ['strict', 'lax'], true) ? $_POST['tag_search'] : 'strict',
     ]);
     // Theme rides in a cookie so the layout can apply it before any DB work.
     setcookie('theme', $_POST['theme'] ?? 'auto', time() + 86400 * 365, '/', '', Auth::isHttps(), false);

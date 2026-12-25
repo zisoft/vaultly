@@ -125,7 +125,7 @@
             </article>
         <?php endforeach; ?>
         <?php if ($pages > 1): ?>
-            <div class="pagination">
+            <div class="pagination<?= $prefs['sticky_pagination'] ? ' sticky' : '' ?>">
                 <?php if ($page > 1): ?>
                     <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page - 1]) ?>">← Previous</a>
                 <?php endif; ?>
@@ -137,6 +137,7 @@
         <?php endif; ?>
     </section>
     <aside class="sidebar">
+        <?php if (!$prefs['hide_bundles']): ?>
         <h2>Bundles <a href="/bundles" title="Manage bundles" class="sidebar-manage">☰</a></h2>
         <?php if ($bundles === []): ?>
             <p><a href="/bundles/new">Create your first bundle</a></p>
@@ -146,6 +147,7 @@
                 <li><a href="/bundles/<?= (int) $bundle['id'] ?>" class="<?= ($active_bundle ?? null) === (int) $bundle['id'] ? 'active' : '' ?>"><?= htmlspecialchars($bundle['name']) ?></a></li>
             <?php endforeach; ?>
         </ul>
+        <?php endif; ?>
         <h2>Tags <a href="/tags" title="Manage tags" class="sidebar-manage">☰</a></h2>
         <?php $maxCount = $tags === [] ? 1 : max(array_column($tags, 'count')); ?>
         <div class="tag-cloud">

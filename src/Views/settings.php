@@ -47,6 +47,23 @@
     </select></label>
     <p><small>Whether to open bookmarks a new page or in the same page.</small></p>
 
+    <h2>Items per page</h2>
+    <label><input type="number" name="per_page" min="5" max="100" value="<?= (int) $prefs['per_page'] ?>"></label>
+    <p><small>The number of bookmarks to display per page.</small></p>
+
+    <label class="checkbox"><input type="checkbox" name="sticky_pagination" value="1" <?= $prefs['sticky_pagination'] ? 'checked' : '' ?>> Sticky pagination</label>
+    <p><small>When enabled, the pagination controls stick to the bottom of the screen.</small></p>
+
+    <label class="checkbox"><input type="checkbox" name="hide_bundles" value="1" <?= $prefs['hide_bundles'] ? 'checked' : '' ?>> Hide bundles</label>
+    <p><small>Hides the bundles in the side panel if you don't intend to use them.</small></p>
+
+    <h2>Tag search</h2>
+    <label><select name="tag_search">
+        <option value="strict" <?= $prefs['tag_search'] === 'strict' ? 'selected' : '' ?>>Strict</option>
+        <option value="lax" <?= $prefs['tag_search'] === 'lax' ? 'selected' : '' ?>>Lax</option>
+    </select></label>
+    <p><small>In strict mode, tags must be prefixed with a hash (#). In lax mode, words matching an existing tag are also treated as tag searches.</small></p>
+
     <label class="checkbox"><input type="checkbox" name="fetch_favicons" value="1" <?= $prefs['fetch_favicons'] ? 'checked' : '' ?>> Fetch favicons locally</label>
     <p><small>When enabled, favicons are downloaded once and cached on this server instead of being loaded from an external service.</small></p>
 
