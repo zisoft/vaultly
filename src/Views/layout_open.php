@@ -6,7 +6,7 @@
 <head>
     <meta charset="utf-8">
     <title>Vaultly</title>
-    <link rel="stylesheet" href="/assets/style.css">
+    <link rel="stylesheet" href="/assets/style.css?v=<?= filemtime(__DIR__ . '/../../public/assets/style.css') ?>">
 </head>
 <body>
 <header class="topbar">

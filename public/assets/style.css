@@ -22,6 +22,7 @@ a:hover { text-decoration: underline; }
 .logo { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; }
 .topbar nav { margin-left: auto; display: flex; align-items: center; gap: 1.25rem; }
 .topbar nav a { color: var(--primary); font-weight: 500; }
+.topbar nav a.btn-primary { color: #fff; }
 .topbar .who { color: var(--muted); font-size: .9rem; }
 
 /* Buttons & forms */
@@ -57,6 +58,7 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .entry-desc { color: var(--text); margin: .25rem 0 .35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-tags a { color: var(--teal); font-weight: 500; }
 .entry-foot { color: var(--muted); font-size: .9rem; }
+.entry-foot form { display: inline; }
 .entry-foot a { color: var(--muted); }
 .entry-foot a:hover { color: var(--primary); }
 .read-mark { color: var(--teal); }

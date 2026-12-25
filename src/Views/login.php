@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>Sign in — Vaultly</title>
-    <link rel="stylesheet" href="/assets/style.css">
+    <link rel="stylesheet" href="/assets/style.css?v=<?= filemtime(__DIR__ . '/../../public/assets/style.css') ?>">
 </head>
 <body>
 <main class="card">
