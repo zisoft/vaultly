@@ -67,12 +67,6 @@
                     <span><?= date('d.m.Y', strtotime($b['created_at'])) ?></span> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
-                    <?php if (!$b['is_read']): ?>
-                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/read" class="inline">
-                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-                        <button type="submit" class="action-btn">Unread</button>
-                    </form> |
-                    <?php endif; ?>
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                         <?php if (($filters['archived'] ?? 'active') === 'archived'): ?>
@@ -84,6 +78,12 @@
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                         <button type="submit" class="btn-danger">Remove</button>
                     </form>
+                    <?php if (!$b['is_read']): ?> |
+                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/read" class="inline">
+                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                        <button type="submit" class="action-btn">&#x1F4D6;&#xFE0E; Unread</button>
+                    </form>
+                    <?php endif; ?>
                 </div>
             </article>
         <?php endforeach; ?>
