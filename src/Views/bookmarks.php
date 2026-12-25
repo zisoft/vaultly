@@ -45,7 +45,7 @@
                         <?php endif; ?>
                     </p>
                 <?php endif; ?>
-                <p class="entry-foot">
+                <div class="entry-foot">
                     <span><?= date('d.m.Y', strtotime($b['created_at'])) ?></span> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
@@ -53,7 +53,7 @@
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                         <button type="submit" class="btn-danger">Remove</button>
                     </form>
-                </p>
+                </div>
             </article>
         <?php endforeach; ?>
         <?php if ($pages > 1): ?>

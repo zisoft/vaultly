@@ -8,7 +8,7 @@
     <p class="entry-tags">Tags: <?= implode(' ', array_map(fn($t) => '<a href="/bookmarks?tag=' . urlencode($t) . '">#' . htmlspecialchars($t) . '</a>', $bookmark['tags'])) ?></p>
 <?php endif; ?>
 <p>Saved <?= htmlspecialchars($bookmark['created_at']) ?>, updated <?= htmlspecialchars($bookmark['updated_at']) ?></p>
-<p>
+<div>
     <?php if ($has_share): ?>
         <form method="post" action="/bookmarks/<?= (int) $bookmark['id'] ?>/unshare" class="inline">
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
@@ -25,6 +25,6 @@
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
         <button type="submit" class="btn-danger">Delete</button>
     </form>
-</p>
+</div>
 <p><a href="/bookmarks">← Back to bookmarks</a></p>
 <?php require __DIR__ . '/layout_close.php'; ?>

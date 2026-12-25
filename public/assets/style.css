@@ -30,8 +30,8 @@ a:hover { text-decoration: underline; }
 .btn:hover { text-decoration: none; background: #f9fafb; }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 .btn-primary:hover { background: var(--primary-dark); }
-.btn-danger { color: var(--danger); border: none; background: none; padding: 0; cursor: pointer; font: inherit; }
-.btn-danger:hover { text-decoration: underline; }
+.btn-danger { color: var(--muted); border: none; background: none; padding: 0; cursor: pointer; font: inherit; }
+.btn-danger:hover { color: var(--primary); text-decoration: underline; }
 form { display: grid; gap: 1rem; }
 label { display: grid; gap: .3rem; font-weight: 500; }
 input, select, textarea { padding: .55rem .7rem; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
