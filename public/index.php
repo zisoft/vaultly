@@ -116,7 +116,7 @@ if ($path === '/install') {
         'DB_PORT' => $values['db_port'],
         'DB_NAME' => $values['db_name'],
         'DB_USER' => $values['db_user'],
-        'DB_PASSWORD' => $dbPass,
+        'DB_PASS' => $dbPass,
     ];
     $lines = [];
     foreach ($env as $key => $value) {
