@@ -24,7 +24,7 @@ final class UserSettings
     {
         $stmt = $pdo->prepare(
             'SELECT fetch_favicons, theme, date_format, description_layout, show_url, show_notes, actions, open_in,
-                    per_page, sticky_pagination, hide_bundles, tag_search, collapse_side_panel, tag_grouping
+                    per_page, sticky_pagination, hide_bundles, tag_search, collapse_side_panel, tag_grouping, auto_tagging
              FROM user_settings WHERE user_id = :uid'
         );
         $stmt->execute(['uid' => $userId]);
@@ -34,7 +34,7 @@ final class UserSettings
                 'fetch_favicons' => true, 'theme' => 'auto', 'date_format' => 'absolute',
                 'description_layout' => 'inline', 'show_url' => false, 'show_notes' => false,
                 'actions' => ['view', 'edit', 'archive', 'remove'], 'open_in' => 'new',
-                'per_page' => 25, 'sticky_pagination' => false, 'hide_bundles' => false, 'tag_search' => 'strict', 'collapse_side_panel' => false, 'tag_grouping' => 'disabled',
+                'per_page' => 25, 'sticky_pagination' => false, 'hide_bundles' => false, 'tag_search' => 'strict', 'collapse_side_panel' => false, 'tag_grouping' => 'disabled', 'auto_tagging' => '',
             ];
         }
         return [
@@ -52,6 +52,7 @@ final class UserSettings
             'tag_search' => in_array($row['tag_search'], ['strict', 'lax'], true) ? $row['tag_search'] : 'strict',
             'collapse_side_panel' => (bool) $row['collapse_side_panel'],
             'tag_grouping' => in_array($row['tag_grouping'], ['disabled', 'alphabetical'], true) ? $row['tag_grouping'] : 'disabled',
+            'auto_tagging' => (string) ($row['auto_tagging'] ?? ''),
         ];
     }
 
@@ -61,14 +62,15 @@ final class UserSettings
         $pdo->prepare(
             'INSERT INTO user_settings
                 (user_id, fetch_favicons, theme, date_format, description_layout, show_url, show_notes, actions, open_in,
-                 per_page, sticky_pagination, hide_bundles, tag_search, collapse_side_panel, tag_grouping)
-             VALUES (:uid, :fav, :theme, :date, :layout, :url, :notes, :actions, :open, :per, :sticky, :hide, :tagsearch, :collapse, :grouping)
+                 per_page, sticky_pagination, hide_bundles, tag_search, collapse_side_panel, tag_grouping, auto_tagging)
+             VALUES (:uid, :fav, :theme, :date, :layout, :url, :notes, :actions, :open, :per, :sticky, :hide, :tagsearch, :collapse, :grouping, :autotag)
              ON DUPLICATE KEY UPDATE fetch_favicons = VALUES(fetch_favicons), theme = VALUES(theme),
                 date_format = VALUES(date_format), description_layout = VALUES(description_layout),
                 show_url = VALUES(show_url), show_notes = VALUES(show_notes), actions = VALUES(actions), open_in = VALUES(open_in),
                 per_page = VALUES(per_page), sticky_pagination = VALUES(sticky_pagination),
                 hide_bundles = VALUES(hide_bundles), tag_search = VALUES(tag_search),
-                collapse_side_panel = VALUES(collapse_side_panel), tag_grouping = VALUES(tag_grouping)'
+                collapse_side_panel = VALUES(collapse_side_panel), tag_grouping = VALUES(tag_grouping),
+                auto_tagging = VALUES(auto_tagging)'
         )->execute([
             'uid' => $userId, 'fav' => $prefs['fetch_favicons'] ? 1 : 0, 'theme' => $prefs['theme'],
             'date' => $prefs['date_format'], 'layout' => $prefs['description_layout'],
@@ -79,6 +81,7 @@ final class UserSettings
             'tagsearch' => $prefs['tag_search'],
             'collapse' => $prefs['collapse_side_panel'] ? 1 : 0,
             'grouping' => $prefs['tag_grouping'],
+            'autotag' => mb_substr($prefs['auto_tagging'], 0, 5000),
         ]);
     }
 

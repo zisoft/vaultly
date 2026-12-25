@@ -75,8 +75,11 @@ final class BookmarkRepository
     }
 
     /** @param array<string,mixed> $data validated data; $createdAtEpoch preserves an import date (UTC) */
-    public static function create(PDO $pdo, int $userId, array $data, ?int $createdAtEpoch = null): int
+    public static function create(PDO $pdo, int $userId, array $data, ?int $createdAtEpoch = null, array $autoTagRules = []): int
     {
+        if ($autoTagRules !== []) {
+            $data['tags'] = AutoTagging::apply($autoTagRules, $data['url'], $data['tags']);
+        }
         $pdo->beginTransaction();
         try {
             $sql = 'INSERT INTO bookmarks (user_id, url, title, description, notes, is_read'

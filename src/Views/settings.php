@@ -74,6 +74,11 @@
     </select></label>
     <p><small>In strict mode, tags must be prefixed with a hash (#). In lax mode, words matching an existing tag are also treated as tag searches.</small></p>
 
+    <h2>Auto Tagging</h2>
+    <label><textarea name="auto_tagging" rows="6" style="font-family: ui-monospace, monospace;"><?= htmlspecialchars($prefs['auto_tagging']) ?></textarea></label>
+    <p><small>Automatically adds tags to bookmarks based on predefined rules. Each line is a single rule that maps a URL to one or more tags. For example:</small></p>
+    <p><code>youtube.com video</code><br><code>reddit.com/r/Music music reddit</code></p>
+
     <label class="checkbox"><input type="checkbox" name="fetch_favicons" value="1" <?= $prefs['fetch_favicons'] ? 'checked' : '' ?>> Fetch favicons locally</label>
     <p><small>When enabled, favicons are downloaded once and cached on this server instead of being loaded from an external service.</small></p>
 

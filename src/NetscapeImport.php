@@ -29,7 +29,7 @@ final class NetscapeImport
     }
 
     /** @return array{imported:int, skipped:int} */
-    public static function import(PDO $pdo, int $userId, array $entries): array
+    public static function import(PDO $pdo, int $userId, array $entries, array $autoTagRules = []): array
     {
         $imported = 0;
         $skipped = 0;
@@ -45,7 +45,7 @@ final class NetscapeImport
                 $skipped++;
                 continue;
             }
-            BookmarkRepository::create($pdo, $userId, $data, $entry['date']);
+            BookmarkRepository::create($pdo, $userId, $data, $entry['date'], $autoTagRules);
             $imported++;
         }
         return ['imported' => $imported, 'skipped' => $skipped];

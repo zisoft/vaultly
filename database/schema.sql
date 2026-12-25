@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS tags (
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Migration: auto tagging rules.
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS auto_tagging TEXT NULL;
+
 -- Migration: tag grouping preference.
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS tag_grouping VARCHAR(12) NOT NULL DEFAULT 'disabled';
 
@@ -118,6 +121,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
     open_in VARCHAR(10) NOT NULL DEFAULT 'new',
     collapse_side_panel TINYINT(1) NOT NULL DEFAULT 0,
     tag_grouping VARCHAR(12) NOT NULL DEFAULT 'disabled',
+    auto_tagging TEXT NULL,
     per_page INT NOT NULL DEFAULT 25,
     sticky_pagination TINYINT(1) NOT NULL DEFAULT 0,
     hide_bundles TINYINT(1) NOT NULL DEFAULT 0,

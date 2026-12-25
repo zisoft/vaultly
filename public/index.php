@@ -16,6 +16,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 use Vaultly\Auth;
+use Vaultly\AutoTagging;
 use Vaultly\BookmarkRepository;
 use Vaultly\BundleRepository;
 use Vaultly\FaviconCache;
@@ -522,7 +523,8 @@ if ($method === 'POST' && $path === '/bookmarks') {
         $showForm('You already saved this URL.', 409);
     }
     try {
-        $id = BookmarkRepository::create($pdo, $user['id'], $data);
+        $rules = AutoTagging::parse(UserSettings::getDisplay($pdo, $user['id'])['auto_tagging']);
+        $id = BookmarkRepository::create($pdo, $user['id'], $data, null, $rules);
     } catch (Throwable $e) {
         $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
     }
@@ -674,7 +676,7 @@ if ($method === 'POST' && $path === '/bookmarks/import') {
     if ($entries === []) {
         $showForm('No bookmarks found in this file.', 400);
     }
-    $result = NetscapeImport::import(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $entries);
+    $result = NetscapeImport::import(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $entries, AutoTagging::parse(UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['auto_tagging']));
     render('import_result.php', $result);
     exit;
 }
@@ -803,7 +805,7 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
             jsonError(409, 'conflict', 'URL already saved.');
         }
         try {
-            $id = BookmarkRepository::create($pdo, $user['id'], $data);
+            $id = BookmarkRepository::create($pdo, $user['id'], $data, null, AutoTagging::parse(UserSettings::getDisplay($pdo, $user['id'])['auto_tagging']));
         } catch (Throwable $e) {
             if ((string) $e->getCode() === '23000') {
                 jsonError(409, 'conflict', 'URL already saved.');
