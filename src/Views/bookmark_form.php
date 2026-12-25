@@ -6,6 +6,7 @@
 <form method="post" action="<?= htmlspecialchars($action) ?>" style="max-width: 32rem;">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
     <label>URL <input name="url" type="url" required value="<?= htmlspecialchars($values['url'] ?? '') ?>"></label>
+    <p id="url-warning" class="warning" hidden></p>
     <label>Title <input name="title" value="<?= htmlspecialchars($values['title'] ?? '') ?>"></label>
     <label>Description <textarea name="description"><?= htmlspecialchars($values['description'] ?? '') ?></textarea></label>
     <label>Notes <textarea name="notes"><?= htmlspecialchars($values['notes'] ?? '') ?></textarea></label>
@@ -14,4 +15,29 @@
     <button type="submit" class="btn btn-primary"><?= $bookmark === null ? 'Save' : 'Save changes' ?></button>
 </form>
 <p><a href="/bookmarks">← Back to bookmarks</a></p>
+<script>
+// Fetch title/description in the background when the URL changes; warn on duplicates.
+(function () {
+    var urlInput = document.querySelector('input[name="url"]');
+    var titleInput = document.querySelector('input[name="title"]');
+    var descInput = document.querySelector('textarea[name="description"]');
+    var warning = document.getElementById('url-warning');
+    function checkUrl() {
+        var url = urlInput.value.trim();
+        if (!url) { warning.hidden = true; return; }
+        fetch('/bookmarks/metadata?url=' + encodeURIComponent(url))
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data) return;
+                if (data.title && !titleInput.value) titleInput.value = data.title;
+                if (data.description && !descInput.value) descInput.value = data.description;
+                warning.hidden = !data.duplicate;
+                warning.textContent = data.duplicate ? 'This URL is already in your bookmarks.' : '';
+            })
+            .catch(function () {});
+    }
+    urlInput.addEventListener('change', checkUrl);
+    urlInput.addEventListener('blur', checkUrl);
+})();
+</script>
 <?php require __DIR__ . '/layout_close.php'; ?>

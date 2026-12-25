@@ -18,6 +18,7 @@ spl_autoload_register(static function (string $class): void {
 use Vaultly\Auth;
 use Vaultly\BookmarkRepository;
 use Vaultly\BundleRepository;
+use Vaultly\MetadataFetcher;
 use Vaultly\Config;
 use Vaultly\NetscapeExport;
 use Vaultly\NetscapeImport;
@@ -353,6 +354,19 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         'bundles' => BundleRepository::listForUser($pdo, $user['id']),
         'active_bundle' => $activeBundle,
         'page' => $page, 'pages' => $pages,
+    ]);
+}
+
+if ($method === 'GET' && $path === '/bookmarks/metadata') {
+    $user = requireUser();
+    $url = trim((string) ($_GET['url'] ?? ''));
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+        jsonError(400, 'invalid_input', 'URL must be a valid URL.');
+    }
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    apiJson(200, [
+        ...MetadataFetcher::fetch($url),
+        'duplicate' => BookmarkRepository::findByUrl($pdo, $user['id'], $url) !== null,
     ]);
 }
 

@@ -47,6 +47,7 @@ textarea { min-height: 5rem; }
 form.inline { display: inline; }
 .card { max-width: 28rem; margin: 3rem auto; border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
 .error { color: var(--danger); }
+.warning { color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; padding: .6rem .8rem; }
 code { word-break: break-all; }
 
 /* Bookmarks layout */
