@@ -68,8 +68,8 @@
         <?php foreach ($bookmarks as $b): ?>
             <?php $host = parse_url($b['url'], PHP_URL_HOST) ?? ''; ?>
             <article class="entry<?= $b['is_read'] ? '' : ' unread' ?>">
-                <input type="checkbox" class="bulk-checkbox" name="ids[]" value="<?= (int) $b['id'] ?>" form="bulk-bar">
                 <div class="entry-head">
+                    <input type="checkbox" class="bulk-checkbox" name="ids[]" value="<?= (int) $b['id'] ?>" form="bulk-bar">
                     <?php if (($b['favicon'] ?? null) !== null): ?>
                         <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="this.style.display='none'">
                     <?php endif; ?>
