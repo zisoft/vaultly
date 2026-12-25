@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS tags (
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Migration: favicon fetching preference.
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS fetch_favicons TINYINT(1) NOT NULL DEFAULT 1;
+
 -- Migration: sort order for bundles.
 ALTER TABLE bundles ADD COLUMN IF NOT EXISTS sort VARCHAR(20) NOT NULL DEFAULT 'newest';
 
@@ -84,6 +87,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
     sort VARCHAR(20) NOT NULL DEFAULT 'newest',
     is_read TINYINT(1) NULL,
     shared VARCHAR(20) NOT NULL DEFAULT 'all',
+    fetch_favicons TINYINT(1) NOT NULL DEFAULT 1,
     CONSTRAINT fk_settings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

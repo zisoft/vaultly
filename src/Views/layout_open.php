@@ -27,6 +27,7 @@
             <?php if (($user['role'] ?? '') === 'admin'): ?>
                 <a href="/users">Users</a>
             <?php endif; ?>
+            <a href="/settings">Settings</a>
             <span class="who"><?= htmlspecialchars($user['username'] ?? '') ?></span>
             <form method="post" action="/logout" class="inline">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">

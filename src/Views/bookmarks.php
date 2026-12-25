@@ -48,8 +48,8 @@
             <?php $host = parse_url($b['url'], PHP_URL_HOST) ?? ''; ?>
             <article class="entry<?= $b['is_read'] ? '' : ' unread' ?>">
                 <div class="entry-head">
-                    <?php if ($host !== ''): ?>
-                        <img class="favicon" src="https://www.google.com/s2/favicons?domain=<?= urlencode($host) ?>&sz=32" alt="" onerror="this.style.display='none'">
+                    <?php if (($b['favicon'] ?? null) !== null): ?>
+                        <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="this.style.display='none'">
                     <?php endif; ?>
                     <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($b['title'] !== '' ? $b['title'] : $b['url']) ?></a>
                 </div>

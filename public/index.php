@@ -18,6 +18,7 @@ spl_autoload_register(static function (string $class): void {
 use Vaultly\Auth;
 use Vaultly\BookmarkRepository;
 use Vaultly\BundleRepository;
+use Vaultly\FaviconCache;
 use Vaultly\MetadataFetcher;
 use Vaultly\Config;
 use Vaultly\NetscapeExport;
@@ -347,14 +348,56 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         'sort' => $filters['sort'] ?? 'newest', 'shared' => $filters['shared'] ?? 'all', 'page' => $page,
         'archived' => $filters['archived'] ?? 'active', 'untagged' => !empty($filters['untagged']) ? '1' : '',
     ];
+    $bookmarks = BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage);
+    $fetchFavicons = UserSettings::get($pdo, $user['id'])['fetch_favicons'];
+    foreach ($bookmarks as &$b) {
+        $b['favicon'] = FaviconCache::url($user['id'], (string) (parse_url($b['url'], PHP_URL_HOST) ?? ''), $fetchFavicons);
+    }
+    unset($b);
     render('bookmarks.php', [
-        'bookmarks' => BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage),
+        'bookmarks' => $bookmarks,
         'filters' => $displayFilters,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
         'bundles' => BundleRepository::listForUser($pdo, $user['id']),
         'active_bundle' => $activeBundle,
         'page' => $page, 'pages' => $pages,
     ]);
+}
+
+// --- Settings ---
+
+if ($method === 'GET' && $path === '/settings') {
+    $user = requireUser();
+    render('settings.php', ['prefs' => UserSettings::get(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/settings') {
+    $user = requireUser();
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    UserSettings::setFetchFavicons(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], ($_POST['fetch_favicons'] ?? '') === '1');
+    redirect('/settings');
+}
+
+if ($method === 'GET' && preg_match('#^/favicons/(\d+)/([a-f0-9]{32}\.(?:ico|png|gif|webp|svg))$#', $path, $m)) {
+    $user = requireUser();
+    if ((int) $m[1] !== $user['id']) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    $file = dirname(__DIR__) . '/storage/favicons/' . $m[1] . '/' . $m[2];
+    if (!is_file($file)) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    $types = ['ico' => 'image/x-icon', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'];
+    header('Content-Type: ' . $types[pathinfo($m[2], PATHINFO_EXTENSION)]);
+    header('Cache-Control: private, max-age=86400');
+    readfile($file);
+    exit;
 }
 
 if ($method === 'GET' && $path === '/bookmarks/metadata') {
