@@ -1,0 +1,16 @@
+.PHONY: serve db-schema db-start db-stop lint
+
+serve:
+	php -S localhost:8080 -t public public/index.php
+
+db-schema:
+	@set -a; . ./.env; mariadb -h "$$DB_HOST" -P "$$DB_PORT" -u "$$DB_USER" -p"$$DB_PASS" "$$DB_NAME" < database/schema.sql
+
+db-start:
+	brew services start mariadb
+
+db-stop:
+	brew services stop mariadb
+
+lint:
+	@for f in $$(find public src -name '*.php'); do php -l $$f || exit 1; done
