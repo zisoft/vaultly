@@ -97,7 +97,7 @@
                 <li><a href="/bundles/<?= (int) $bundle['id'] ?>" class="<?= ($active_bundle ?? null) === (int) $bundle['id'] ? 'active' : '' ?>"><?= htmlspecialchars($bundle['name']) ?></a></li>
             <?php endforeach; ?>
         </ul>
-        <h2>Tags</h2>
+        <h2>Tags <a href="/tags" title="Manage tags" class="sidebar-manage">☰</a></h2>
         <?php $maxCount = $tags === [] ? 1 : max(array_column($tags, 'count')); ?>
         <div class="tag-cloud">
             <?php foreach ($tags as $t): ?>

@@ -22,6 +22,7 @@ use Vaultly\Config;
 use Vaultly\NetscapeExport;
 use Vaultly\NetscapeImport;
 use Vaultly\ShareRepository;
+use Vaultly\TagRepository;
 use Vaultly\TokenRepository;
 use Vaultly\UserSettings;
 use Vaultly\Database;
@@ -886,6 +887,147 @@ if ($method === 'POST' && preg_match('#^/bundles/(\d+)/(delete|move-up|move-down
         'move-down' => BundleRepository::move($pdo, (int) $m[1], $user['id'], 'down'),
     };
     redirect('/bundles');
+}
+
+// --- Tags (global, counts scoped to the current user) ---
+
+function validateTagName(string $name): ?string
+{
+    if ($name === '' || strlen($name) > 100 || preg_match('/[\x00-\x1F]/', $name)) {
+        return 'Tag name must be 1-100 characters without control characters.';
+    }
+    return null;
+}
+
+if ($method === 'GET' && $path === '/tags') {
+    $user = requireUser();
+    $filters = [];
+    if (trim((string) ($_GET['q'] ?? '')) !== '') {
+        $filters['q'] = trim((string) $_GET['q']);
+    }
+    if (($_GET['unused_only'] ?? '') === '1') {
+        $filters['unused_only'] = true;
+    }
+    if (in_array($_GET['sort'] ?? null, ['name_asc', 'name_desc', 'count_desc', 'count_asc'], true)) {
+        $filters['sort'] = $_GET['sort'];
+    }
+    render('tags.php', [
+        'tags' => TagRepository::allForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $filters),
+        'filters' => $filters,
+    ]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/tags/new') {
+    requireUser();
+    render('tag_form.php', ['tag' => null, 'action' => '/tags', 'values' => [], 'error' => null]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/tags') {
+    requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $showForm = static function (?string $error, int $status = 200) use ($pdo): void {
+        render('tag_form.php', ['tag' => null, 'action' => '/tags', 'values' => ['name' => $name], 'error' => $error], $status);
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        $showForm('Invalid form. Please try again.', 403);
+    }
+    if (($error = validateTagName($name)) !== null) {
+        $showForm($error, 400);
+    }
+    if (TagRepository::findByName($pdo, $name) !== null) {
+        $showForm('A tag with this name already exists.', 409);
+    }
+    try {
+        TagRepository::create($pdo, $name);
+    } catch (Throwable) {
+        $showForm('A tag with this name already exists.', 409);
+    }
+    redirect('/tags');
+}
+
+if ($method === 'GET' && preg_match('#^/tags/(\d+)/edit$#', $path, $m)) {
+    requireUser();
+    $tag = TagRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1]);
+    if ($tag === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    render('tag_form.php', ['tag' => $tag, 'action' => '/tags/' . $m[1], 'values' => ['name' => $tag['name']], 'error' => null]);
+    exit;
+}
+
+if ($method === 'POST' && preg_match('#^/tags/(\d+)$#', $path, $m)) {
+    requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $tag = TagRepository::findById($pdo, (int) $m[1]);
+    if ($tag === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $showForm = static function (?string $error, int $status = 200) use ($tag, $m): void {
+        render('tag_form.php', ['tag' => $tag, 'action' => '/tags/' . $m[1], 'values' => ['name' => $name], 'error' => $error], $status);
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        $showForm('Invalid form. Please try again.', 403);
+    }
+    if (($error = validateTagName($name)) !== null) {
+        $showForm($error, 400);
+    }
+    $existing = TagRepository::findByName($pdo, $name);
+    if ($existing !== null && (int) $existing['id'] !== (int) $m[1]) {
+        $showForm('A tag with this name already exists.', 409);
+    }
+    TagRepository::rename($pdo, (int) $m[1], $name);
+    redirect('/tags');
+}
+
+if ($method === 'POST' && preg_match('#^/tags/(\d+)/delete$#', $path, $m)) {
+    requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (TagRepository::findById($pdo, (int) $m[1]) === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    TagRepository::delete($pdo, (int) $m[1]);
+    redirect('/tags');
+}
+
+if ($method === 'GET' && $path === '/tags/merge') {
+    $user = requireUser();
+    render('tags_merge.php', [
+        'tags' => TagRepository::allForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']),
+        'error' => null,
+    ]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/tags/merge') {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $from = (int) ($_POST['from_id'] ?? 0);
+    $to = (int) ($_POST['to_id'] ?? 0);
+    $showForm = static function (?string $error, int $status = 200) use ($pdo, $user): void {
+        render('tags_merge.php', [
+            'tags' => TagRepository::allForUser($pdo, $user['id']),
+            'error' => $error,
+        ], $status);
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        $showForm('Invalid form. Please try again.', 403);
+    }
+    if ($from === $to || TagRepository::findById($pdo, $from) === null || TagRepository::findById($pdo, $to) === null) {
+        $showForm('Choose two different, existing tags.', 400);
+    }
+    TagRepository::merge($pdo, $from, $to);
+    redirect('/tags');
 }
 
 if (str_starts_with($path, '/api/')) {
