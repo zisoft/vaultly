@@ -153,15 +153,21 @@
         </ul>
         <?php endif; ?>
         <h2>Tags <a href="/tags" title="Manage tags" class="sidebar-manage">☰</a></h2>
-        <?php $maxCount = $tags === [] ? 1 : max(array_column($tags, 'count')); ?>
-        <div class="tag-cloud">
+        <?php $currentLetter = null; ?>
+        <ul class="tag-list">
             <?php foreach ($tags as $t): ?>
-                <?php $size = 13 + round(9 * $t['count'] / $maxCount); ?>
-                <a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"
-                   style="font-size: <?= $size ?>px;<?= $t['count'] === $maxCount ? ' font-weight:700;' : '' ?>"
-                   class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>">#<?= htmlspecialchars($t['name']) ?></a>
+                <?php if ($prefs['tag_grouping'] === 'alphabetical'): ?>
+                    <?php $letter = mb_strtoupper(mb_substr($t['name'], 0, 1)); ?>
+                    <?php if ($letter !== $currentLetter): ?>
+                        <?php $currentLetter = $letter; ?>
+                        <li class="tag-group"><?= htmlspecialchars($letter) ?></li>
+                    <?php endif; ?>
+                <?php endif; ?>
+                <li><a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"
+                       class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>">#<?= htmlspecialchars($t['name']) ?></a>
+                    <span class="tag-count">(<?= (int) $t['count'] ?>)</span></li>
             <?php endforeach; ?>
-        </div>
+        </ul>
         <p><a href="/bookmarks/import">Import</a> · <a href="/bookmarks/export">Export</a></p>
     </aside>
 </div>

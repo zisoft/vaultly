@@ -54,6 +54,13 @@
     <label class="checkbox"><input type="checkbox" name="sticky_pagination" value="1" <?= $prefs['sticky_pagination'] ? 'checked' : '' ?>> Sticky pagination</label>
     <p><small>When enabled, the pagination controls stick to the bottom of the screen.</small></p>
 
+    <h2>Tag grouping</h2>
+    <label><select name="tag_grouping">
+        <option value="disabled" <?= $prefs['tag_grouping'] === 'disabled' ? 'selected' : '' ?>>Disabled</option>
+        <option value="alphabetical" <?= $prefs['tag_grouping'] === 'alphabetical' ? 'selected' : '' ?>>Alphabetical</option>
+    </select></label>
+    <p><small>When enabled, the tags in the side panel are grouped alphabetically by their first letter.</small></p>
+
     <label class="checkbox"><input type="checkbox" name="collapse_side_panel" value="1" <?= $prefs['collapse_side_panel'] ? 'checked' : '' ?>> Collapse side panel</label>
     <p><small>When enabled, the tags side panel is collapsed by default to give more space to the bookmark list. Instead, the tags are shown in an expandable drawer via the Filter button.</small></p>
 

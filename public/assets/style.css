@@ -122,6 +122,12 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .bundle-links li { margin: .55rem 0; }
 .bundle-links a { font-size: 1.05rem; }
 .bundle-links a.active { font-weight: 700; }
+.tag-list { list-style: none; padding: 0; margin: 0; }
+.tag-list li { margin: .35rem 0; }
+.tag-list li.tag-group { font-size: 1rem; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: .25rem; margin-top: 1rem; }
+.tag-list li.tag-group:first-child { margin-top: 0; }
+.tag-count { color: var(--muted); font-size: .85rem; }
+.tag-list a.active { font-weight: 700; }
 .tag-cloud { line-height: 1.9; }
 .tag-cloud a { color: var(--teal); margin-right: .6rem; }
 .tag-cloud a.active { text-decoration: underline; font-weight: 700; }
