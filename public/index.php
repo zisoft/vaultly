@@ -371,7 +371,12 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
 
 if ($method === 'GET' && $path === '/settings') {
     $user = requireUser();
-    render('settings.php', ['prefs' => UserSettings::get(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])]);
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    render('settings.php', [
+        'prefs' => UserSettings::get($pdo, $user['id']),
+        'tokens' => TokenRepository::listForUser($pdo, $user['id']),
+        'error' => null,
+    ]);
     exit;
 }
 
@@ -606,26 +611,19 @@ if ($method === 'POST' && $path === '/bookmarks/import') {
 
 // --- API tokens (web UI) ---
 
-if ($method === 'GET' && $path === '/tokens') {
-    $user = requireUser();
-    render('tokens.php', [
-        'tokens' => TokenRepository::listForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']),
-        'csrf' => Auth::csrfToken(), 'error' => null,
-    ]);
-    exit;
-}
-
 if ($method === 'POST' && $path === '/tokens') {
     $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
-        render('tokens.php', ['tokens' => TokenRepository::listForUser($pdo, $user['id']),
+        render('settings.php', ['prefs' => UserSettings::get($pdo, $user['id']),
+            'tokens' => TokenRepository::listForUser($pdo, $user['id']),
             'csrf' => Auth::csrfToken(), 'error' => 'Invalid form. Please try again.'], 403);
         exit;
     }
     $days = (int) ($_POST['days'] ?? 0);
     if (!in_array($days, [30, 90, 365], true)) {
-        render('tokens.php', ['tokens' => TokenRepository::listForUser($pdo, $user['id']),
+        render('settings.php', ['prefs' => UserSettings::get($pdo, $user['id']),
+            'tokens' => TokenRepository::listForUser($pdo, $user['id']),
             'csrf' => Auth::csrfToken(), 'error' => 'Invalid expiry.'], 400);
         exit;
     }
@@ -639,7 +637,7 @@ if ($method === 'POST' && preg_match('#^/tokens/(\d+)/revoke$#', $path, $m)) {
     if (Auth::validateCsrf($_POST['csrf'] ?? null)) {
         TokenRepository::revoke(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1], $user['id']);
     }
-    redirect('/tokens');
+    redirect('/settings');
 }
 
 // --- REST API (Bearer token only) ---

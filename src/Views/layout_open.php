@@ -23,7 +23,6 @@
                     <a href="/bookmarks?untagged=1">Untagged</a>
                 </div>
             </div>
-            <a href="/tokens">API tokens</a>
             <?php if (($user['role'] ?? '') === 'admin'): ?>
                 <a href="/users">Users</a>
             <?php endif; ?>
