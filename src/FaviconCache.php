@@ -15,6 +15,15 @@ final class FaviconCache
         return dirname(__DIR__) . '/storage/favicons/' . $userId;
     }
 
+    /** Drop any cached favicon (and miss marker) so the next render refetches it. */
+    public static function invalidate(int $userId, string $host): void
+    {
+        $key = md5(strtolower(trim($host)));
+        foreach (glob(self::dir($userId) . '/' . $key . '.*') ?: [] as $file) {
+            @unlink($file);
+        }
+    }
+
     /** Local web path for the host's favicon, fetching and caching on first use. */
     public static function url(int $userId, string $host, bool $enabled): ?string
     {

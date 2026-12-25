@@ -183,5 +183,23 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 })();
+(function () {
+    var bulkToggle = document.getElementById('bulk-toggle');
+    var bulkBar = document.getElementById('bulk-bar');
+    if (!bulkToggle || !bulkBar) return;
+    bulkToggle.addEventListener('click', function () {
+        bulkBar.hidden = !bulkBar.hidden;
+        document.body.classList.toggle('bulk-mode', !bulkBar.hidden);
+    });
+    var selectAll = document.getElementById('bulk-select-all');
+    selectAll.addEventListener('change', function () {
+        document.querySelectorAll('.bulk-checkbox').forEach(function (cb) { cb.checked = selectAll.checked; });
+    });
+    var action = bulkBar.querySelector('select[name="action"]');
+    var tagsInput = document.getElementById('bulk-tags');
+    action.addEventListener('change', function () {
+        tagsInput.hidden = !(action.value === 'add_tags' || action.value === 'remove_tags');
+    });
+})();
 </script>
 <?php require __DIR__ . '/layout_close.php'; ?>

@@ -129,8 +129,71 @@ final class BookmarkRepository
 
     public static function markRead(PDO $pdo, int $id, int $userId): void
     {
-        $pdo->prepare('UPDATE bookmarks SET is_read = 1 WHERE id = :id AND user_id = :uid')
-            ->execute(['id' => $id, 'uid' => $userId]);
+        self::setRead($pdo, $id, $userId, true);
+    }
+
+    public static function setRead(PDO $pdo, int $id, int $userId, bool $read): void
+    {
+        $pdo->prepare('UPDATE bookmarks SET is_read = :flag WHERE id = :id AND user_id = :uid')
+            ->execute(['flag' => $read ? 1 : 0, 'id' => $id, 'uid' => $userId]);
+    }
+
+    /** @param string[] $names up to the 20-tag cap in total */
+    public static function addTags(PDO $pdo, int $id, int $userId, array $names): void
+    {
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM bookmark_tags WHERE bookmark_id = :id');
+        $stmt->execute(['id' => $id]);
+        $count = (int) $stmt->fetchColumn();
+        $insertTag = $pdo->prepare('INSERT IGNORE INTO tags (user_id, name) VALUES (:uid, :name)');
+        $findTag = $pdo->prepare('SELECT id FROM tags WHERE user_id = :uid AND name = :name');
+        $link = $pdo->prepare('INSERT IGNORE INTO bookmark_tags (bookmark_id, tag_id) VALUES (:bid, :tid)');
+        foreach ($names as $name) {
+            if ($count >= 20) {
+                break;
+            }
+            $insertTag->execute(['uid' => $userId, 'name' => $name]);
+            $findTag->execute(['uid' => $userId, 'name' => $name]);
+            $tagId = (int) $findTag->fetchColumn();
+            if ($tagId > 0 && $link->execute(['bid' => $id, 'tid' => $tagId]) && $link->rowCount() > 0) {
+                $count++;
+            }
+        }
+    }
+
+    /** @param string[] $names */
+    public static function removeTags(PDO $pdo, int $id, int $userId, array $names): void
+    {
+        $stmt = $pdo->prepare(
+            'DELETE bt FROM bookmark_tags bt JOIN tags t ON t.id = bt.tag_id
+             WHERE bt.bookmark_id = :id AND t.user_id = :uid AND t.name = :name'
+        );
+        foreach ($names as $name) {
+            $stmt->execute(['id' => $id, 'uid' => $userId, 'name' => $name]);
+        }
+    }
+
+    /** Refresh title/description from the website; invalidates the cached favicon. */
+    public static function refreshMetadata(PDO $pdo, int $id, int $userId): void
+    {
+        $bookmark = self::findById($pdo, $id, $userId);
+        if ($bookmark === null) {
+            return;
+        }
+        $meta = MetadataFetcher::fetch($bookmark['url']);
+        $set = [];
+        $params = ['id' => $id, 'uid' => $userId];
+        if (($meta['title'] ?? '') !== '') {
+            $set[] = 'title = :title';
+            $params['title'] = $meta['title'];
+        }
+        if (($meta['description'] ?? '') !== '') {
+            $set[] = 'description = :description';
+            $params['description'] = $meta['description'];
+        }
+        if ($set !== []) {
+            $pdo->prepare('UPDATE bookmarks SET ' . implode(', ', $set) . ' WHERE id = :id AND user_id = :uid')->execute($params);
+        }
+        FaviconCache::invalidate($userId, (string) (parse_url($bookmark['url'], PHP_URL_HOST) ?? ''));
     }
 
     public static function setArchived(PDO $pdo, int $id, int $userId, bool $archived): void

@@ -659,6 +659,49 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) 
     redirect('/bookmarks/' . $m[1]);
 }
 
+if ($method === 'POST' && $path === '/bookmarks/bulk') {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    $action = $_POST['action'] ?? '';
+    $ids = array_values(array_unique(array_map('intval', (array) ($_POST['ids'] ?? []))));
+    if (!in_array($action, ['archive', 'delete', 'mark_read', 'mark_unread', 'refresh', 'add_tags', 'remove_tags'], true) || $ids === []) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    $tagNames = [];
+    if ($action === 'add_tags' || $action === 'remove_tags') {
+        foreach (explode(',', (string) ($_POST['tags'] ?? '')) as $raw) {
+            $name = trim($raw);
+            if ($name !== '' && strlen($name) <= 100 && !preg_match('/[\x00-\x1F]/', $name) && !in_array($name, $tagNames, true)) {
+                $tagNames[] = $name;
+            }
+        }
+        if ($tagNames === []) {
+            render('not_found.php', [], 400);
+            exit;
+        }
+    }
+    foreach ($ids as $id) {
+        if (BookmarkRepository::findById($pdo, $id, $user['id']) === null) {
+            continue;
+        }
+        match ($action) {
+            'archive' => BookmarkRepository::setArchived($pdo, $id, $user['id'], true),
+            'delete' => BookmarkRepository::delete($pdo, $id, $user['id']),
+            'mark_read' => BookmarkRepository::setRead($pdo, $id, $user['id'], true),
+            'mark_unread' => BookmarkRepository::setRead($pdo, $id, $user['id'], false),
+            'refresh' => BookmarkRepository::refreshMetadata($pdo, $id, $user['id']),
+            'add_tags' => BookmarkRepository::addTags($pdo, $id, $user['id'], $tagNames),
+            'remove_tags' => BookmarkRepository::removeTags($pdo, $id, $user['id'], $tagNames),
+        };
+    }
+    redirect(safeBack($_POST['back'] ?? null));
+}
+
 if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) {
     $user = requireUser();
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
