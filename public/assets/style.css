@@ -96,6 +96,7 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
     .bundle-form-layout { grid-template-columns: 1fr; }
 }
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+td.row-actions { display: flex; gap: 1.5rem; align-items: center; }
 th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
 
 @media (max-width: 900px) {

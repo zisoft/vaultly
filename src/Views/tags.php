@@ -25,7 +25,7 @@
         <tr>
             <td><?= htmlspecialchars($t['name']) ?></td>
             <td><a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"><?= (int) $t['count'] ?></a></td>
-            <td>
+            <td class="row-actions">
                 <a href="/tags/<?= (int) $t['id'] ?>/edit">Edit</a>
                 <form method="post" action="/tags/<?= (int) $t['id'] ?>/delete" class="inline confirm-delete">
                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
