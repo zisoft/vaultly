@@ -28,7 +28,7 @@
                 </select>
             </label>
             <fieldset><legend>Read state</legend>
-                <label class="radio"><input type="radio" name="is_read" value="all" <?= !isset($filters['is_read']) ? 'checked' : '' ?>> All</label>
+                <label class="radio"><input type="radio" name="is_read" value="all" <?= ($filters['is_read'] ?? '') === '' ? 'checked' : '' ?>> All</label>
                 <label class="radio"><input type="radio" name="is_read" value="0" <?= ($filters['is_read'] ?? '') === '0' ? 'checked' : '' ?>> Unread only</label>
                 <label class="radio"><input type="radio" name="is_read" value="1" <?= ($filters['is_read'] ?? '') === '1' ? 'checked' : '' ?>> Read only</label>
             </fieldset>

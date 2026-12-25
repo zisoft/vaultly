@@ -51,6 +51,7 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .search-row { display: flex; gap: .5rem; align-items: stretch; margin: 1rem 0; }
 .search-row input[type="search"] { flex: 1; }
 .config-panel { border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; max-width: 32rem; }
+.config-panel[hidden] { display: none; }
 .config-panel fieldset { border: none; padding: 0; margin: 0; display: flex; gap: 1rem; }
 .config-panel legend { font-weight: 500; margin-bottom: .3rem; }
 .radio { display: flex; gap: .4rem; align-items: center; }
