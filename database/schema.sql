@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS bookmarks (
     description TEXT NULL,
     notes TEXT NULL,
     is_read TINYINT(1) NOT NULL DEFAULT 0,
+    is_archived TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_user_url (user_id, url),
@@ -31,6 +32,9 @@ CREATE TABLE IF NOT EXISTS tags (
     UNIQUE KEY uq_user_name (user_id, name),
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Migration: archive flag for bookmarks.
+ALTER TABLE bookmarks ADD COLUMN IF NOT EXISTS is_archived TINYINT(1) NOT NULL DEFAULT 0;
 
 -- Migration: tags became user-owned (orphan global tags are dropped).
 ALTER TABLE tags ADD COLUMN IF NOT EXISTS user_id INT UNSIGNED NULL;

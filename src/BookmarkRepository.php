@@ -124,6 +124,12 @@ final class BookmarkRepository
         }
     }
 
+    public static function setArchived(PDO $pdo, int $id, int $userId, bool $archived): void
+    {
+        $pdo->prepare('UPDATE bookmarks SET is_archived = :flag WHERE id = :id AND user_id = :uid')
+            ->execute(['flag' => $archived ? 1 : 0, 'id' => $id, 'uid' => $userId]);
+    }
+
     public static function delete(PDO $pdo, int $id, int $userId): void
     {
         $pdo->prepare('DELETE FROM bookmarks WHERE id = :id AND user_id = :uid')
@@ -135,6 +141,12 @@ final class BookmarkRepository
     {
         $sql = 'b.user_id = :uid';
         $params = ['uid' => $filters['_uid'] ?? 0];
+        $archived = $filters['archived'] ?? 'active';
+        if ($archived === 'archived') {
+            $sql .= ' AND b.is_archived = 1';
+        } elseif ($archived !== 'all') {
+            $sql .= ' AND b.is_archived = 0';
+        }
         foreach (($filters['tags'] ?? []) as $i => $tag) {
             $sql .= ' AND EXISTS (SELECT 1 FROM bookmark_tags bt2
                         JOIN tags t2 ON t2.id = bt2.tag_id

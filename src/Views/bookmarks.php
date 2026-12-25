@@ -68,6 +68,13 @@
                     <span><?= date('d.m.Y', strtotime($b['created_at'])) ?></span> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
+                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">
+                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                        <?php if (($filters['archived'] ?? 'active') === 'archived'): ?>
+                            <input type="hidden" name="archived_view" value="1">
+                        <?php endif; ?>
+                        <button type="submit" class="btn-link"><?= ($filters['archived'] ?? 'active') === 'archived' ? 'Unarchive' : 'Archive' ?></button>
+                    </form> |
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline confirm-delete">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                         <button type="submit" class="btn-danger">Remove</button>

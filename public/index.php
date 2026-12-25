@@ -313,8 +313,12 @@ if ($method === 'GET' && $path === '/bookmarks') {
     if (in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true)) {
         $filters['sort'] = $_GET['sort'];
     }
+    if (in_array($_GET['archived'] ?? null, ['archived', 'all'], true)) {
+        $filters['archived'] = $_GET['archived'];
+    }
     $hasExplicitFilter = array_key_exists('q', $_GET) || array_key_exists('tag', $_GET)
-        || array_key_exists('is_read', $_GET) || array_key_exists('sort', $_GET) || array_key_exists('shared', $_GET);
+        || array_key_exists('is_read', $_GET) || array_key_exists('sort', $_GET) || array_key_exists('shared', $_GET)
+        || array_key_exists('archived', $_GET);
     if (($_GET['save_default'] ?? '') === '1' && isset($filters['sort'], $filters['shared'])) {
         UserSettings::save($pdo, $user['id'], [
             'sort' => $filters['sort'], 'is_read' => $filters['is_read'] ?? null, 'shared' => $filters['shared'],
@@ -344,6 +348,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         'q' => $filters['q'] ?? '', 'tags' => $filters['tags'] ?? [],
         'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
         'sort' => $filters['sort'] ?? 'newest', 'shared' => $filters['shared'] ?? 'all', 'page' => $page,
+        'archived' => $filters['archived'] ?? 'active',
     ];
     render('bookmarks.php', [
         'bookmarks' => BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage),
@@ -459,6 +464,22 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) 
     }
     BookmarkRepository::delete($pdo, (int) $m[1], $user['id']);
     redirect('/bookmarks');
+}
+
+if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/archive$#', $path, $m)) {
+    $user = requireUser();
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $bookmark = BookmarkRepository::findById($pdo, (int) $m[1], $user['id']);
+    if ($bookmark === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    BookmarkRepository::setArchived($pdo, (int) $m[1], $user['id'], !(int) $bookmark['is_archived']);
+    redirect('/bookmarks' . (!empty($_POST['archived_view']) ? '?archived=archived' : ''));
 }
 
 // --- Import / export (Netscape HTML) ---
@@ -584,7 +605,7 @@ function apiResource(array $row): array
     return [
         'id' => (int) $row['id'], 'url' => $row['url'], 'title' => $row['title'],
         'description' => $row['description'], 'notes' => $row['notes'],
-        'is_read' => (bool) $row['is_read'], 'tags' => $row['tags'] ?? [],
+        'is_read' => (bool) $row['is_read'], 'is_archived' => (bool) ($row['is_archived'] ?? false), 'tags' => $row['tags'] ?? [],
         'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'],
     ];
 }
@@ -615,6 +636,9 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         }
         if (in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true)) {
             $filters['sort'] = $_GET['sort'];
+        }
+        if (in_array($_GET['archived'] ?? null, ['active', 'archived', 'all'], true)) {
+            $filters['archived'] = $_GET['archived'];
         }
         apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters)));
     }
