@@ -52,7 +52,6 @@
                         <img class="favicon" src="https://www.google.com/s2/favicons?domain=<?= urlencode($host) ?>&sz=32" alt="" onerror="this.style.display='none'">
                     <?php endif; ?>
                     <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($b['title'] !== '' ? $b['title'] : $b['url']) ?></a>
-                    <?php if ($b['is_read']): ?><span class="read-mark" title="Read">✓</span><?php endif; ?>
                 </div>
                 <?php if ($b['tags'] !== [] || $b['description'] !== null): ?>
                     <p class="entry-desc">
