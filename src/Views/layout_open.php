@@ -18,6 +18,7 @@
                 <a href="/bookmarks" class="dropdown-toggle">Bookmarks ▾</a>
                 <div class="dropdown-menu">
                     <a href="/bookmarks">Active</a>
+                    <a href="/bookmarks?is_read=0">Unread</a>
                     <a href="/bookmarks?archived=archived">Archived</a>
                     <a href="/bookmarks?untagged=1">Untagged</a>
                 </div>
