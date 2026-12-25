@@ -1,0 +1,153 @@
+# Vaultly
+
+A personal bookmark manager for PHP + MySQL, designed to run on ordinary shared
+web hosting.
+
+## Why Vaultly?
+
+Most popular self-hosted bookmark managers (e.g. [Linkding](https://linkding.link),
+Shiori, Wallabag) ship as Docker containers. That works great on a VPS you own,
+but many webhosting providers — the kind most people actually have — do not allow
+Docker at all. They offer PHP, a MySQL/MariaDB database, and nothing else.
+
+Vaultly is my answer to that: a dependency-free PHP application that runs on any
+host with PHP 8.2+ and MySQL, installed by unzipping a file and opening a setup
+page in the browser. No Composer, no build step, no cron jobs, no custom services.
+
+It was **heavily inspired by [Linkding](https://linkding.link)** (by Simon
+Sissbruecker) — the layout, bundles, auto-tagging, sharing model and many of the
+settings borrow directly from it. If you have a Docker-capable server, please
+consider Linkding first; Vaultly exists for everyone else.
+
+## Features
+
+- **Bookmarks** — save URLs with title, description, notes and tags; mark as
+  read/unread; archive instead of deleting; duplicate URLs blocked per user
+- **Bundles** — saved filter sets (search terms, tag rules, read/shared state,
+  sort order) with a live preview, reordered by ↑/↓ buttons
+- **Tags** — per-user tag ownership, manage/merge/rename page, optional
+  alphabetical grouping, strict/lax tag search
+- **Import / Export** — Netscape HTML format (Chrome, Firefox, Linkding),
+  preserving dates, read state (`TOREAD`), tags and descriptions; `PRIVATE`
+  round-trips with share state
+- **Auto tagging** — URL-pattern rules stored in settings, applied on creation
+  and import
+- **Sharing** — per-bookmark public share links (hash-only tokens), a public
+  `/shared` listing, and per-user toggles for sharing, public sharing, and
+  unread/shared-by-default creation
+- **Bulk edit** — select multiple bookmarks and archive, unarchive, delete,
+  mark read/unread, refresh title/description/favicon, or add/remove tags
+- **Favicons** — fetched and cached locally per user (never hotlinked from
+  third parties), toggleable
+- **REST API** (`/api/v1/...`) — bearer-token auth, CRUD for bookmarks and
+  tags, filters for tag, search, read state, sharing, sort and archived state
+- **Accounts** — session login with CSRF protection and brute-force throttling;
+  no public self-registration, admins create accounts
+- **Settings** — themes (auto/light/dark), date format, description layout,
+  per-user items per page, sticky pagination, collapsible side panel, etc.
+- **First-run installer** — a setup wizard that creates the database schema and
+  the first admin account
+
+## Requirements
+
+- PHP 8.2+ (with `pdo_mysql`)
+- MySQL 8 or MariaDB 10.4+ (InnoDB, `utf8mb4`)
+- Apache with `mod_rewrite`, or nginx with try-files fallback to `index.php`
+- HTTPS strongly recommended (the app enforces it where the host supports it)
+
+## Installation
+
+1. Download the release zip and unpack it into a directory **outside** your web
+   root's parent (e.g. `~/vaultly`), so only the `public/` folder is reachable.
+2. Point your domain/subdomain's document root at `public/`.
+3. Create an empty database and a database user in your hosting panel (the
+   usual first step on shared hosts).
+4. Open the site in your browser — since no `.env` exists yet, you are taken to
+   the installer. Enter the base URL, the database credentials, and create the
+   first admin account. The installer verifies the connection, creates the
+   schema, and redirects you to the login page.
+5. Log in and import your existing bookmarks from Settings → Import.
+
+### Apache
+
+The shipped `public/.htaccess` rewrites all requests to `index.php`. If your
+host uses nginx, use this in the server block:
+
+```nginx
+location / {
+    try_files $uri $uri/ /index.php?$query_string;
+}
+```
+
+## Development
+
+```sh
+# Local database (macOS/Homebrew)
+make db-start
+# Apply the schema (reads credentials from ./.env)
+make db-schema
+# Run the dev server at http://localhost:8080
+make serve
+# Lint all PHP files
+make lint
+```
+
+Create an admin account from the CLI:
+
+```sh
+ADMIN_PASSWORD='pick-a-strong-password' php scripts/create-admin.php admin
+```
+
+Configuration lives in a non-committed `.env` file (see `.env.example`):
+
+```ini
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=vaultly
+DB_USER=vaultly
+DB_PASS=change-me
+APP_ENV=local
+APP_URL=http://localhost:8080
+```
+
+## REST API
+
+Create a token in Settings → API tokens (shown exactly once), then:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/bookmarks
+```
+
+Endpoints: `GET/POST /api/v1/bookmarks`, `GET/PATCH/DELETE
+/api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`.
+Query filters: `?tag=`, `?q=`, `?is_read=0|1`, `?shared=`, `?sort=`,
+`?archived=active|archived|all`, `?untagged=1`. Errors use the shape
+`{"error": {"code": "...", "message": "..."}}`.
+
+## Security notes
+
+- Passwords are stored with `password_hash()`; API tokens and share links are
+  stored only as SHA-256 hashes
+- All SQL goes through PDO prepared statements; all user input is validated
+- Outbound fetches (metadata/favicon) are SSRF-guarded: http/https only,
+  public IPs only, with size and time limits
+- Sessions use `HttpOnly`, `SameSite=Lax`, `Secure` cookies and regenerate the
+  session ID on login
+
+## Project layout
+
+```
+vaultly/
+├── public/          # Web root: index.php (single entry point), assets/
+├── src/             # Application code (repositories, views, fetchers)
+├── database/        # schema.sql (single source of truth)
+├── scripts/         # CLI helpers (create-admin)
+├── storage/         # Locally cached favicons
+└── .env.example     # Configuration template
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Free to use, modify and redistribute, with or
+without attribution. (Linkding itself is also MIT-licensed; Vaultly is an
+independent implementation, not a port of its code.)
