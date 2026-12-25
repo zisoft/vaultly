@@ -54,6 +54,9 @@
     <label class="checkbox"><input type="checkbox" name="sticky_pagination" value="1" <?= $prefs['sticky_pagination'] ? 'checked' : '' ?>> Sticky pagination</label>
     <p><small>When enabled, the pagination controls stick to the bottom of the screen.</small></p>
 
+    <label class="checkbox"><input type="checkbox" name="collapse_side_panel" value="1" <?= $prefs['collapse_side_panel'] ? 'checked' : '' ?>> Collapse side panel</label>
+    <p><small>When enabled, the tags side panel is collapsed by default to give more space to the bookmark list. Instead, the tags are shown in an expandable drawer via the Filter button.</small></p>
+
     <label class="checkbox"><input type="checkbox" name="hide_bundles" value="1" <?= $prefs['hide_bundles'] ? 'checked' : '' ?>> Hide bundles</label>
     <p><small>Hides the bundles in the side panel if you don't intend to use them.</small></p>
 

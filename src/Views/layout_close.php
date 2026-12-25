@@ -16,6 +16,22 @@ document.querySelectorAll('form.confirm-delete').forEach(function (form) {
         }, 3000);
     });
 });
+// Collapsible side panel drawer.
+var filterBtn = document.getElementById('filter-btn');
+if (filterBtn) {
+    filterBtn.addEventListener('click', function () {
+        document.body.classList.toggle('drawer-open');
+    });
+}
+var backdrop = document.getElementById('drawer-backdrop');
+if (backdrop) {
+    backdrop.addEventListener('click', function () {
+        document.body.classList.remove('drawer-open');
+    });
+}
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.body.classList.remove('drawer-open');
+});
 </script>
 </div>
 </body>

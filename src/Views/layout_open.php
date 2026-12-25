@@ -8,11 +8,14 @@
     <title>Vaultly</title>
     <link rel="stylesheet" href="/assets/style.css?v=<?= filemtime(__DIR__ . '/../../public/assets/style.css') ?>">
 </head>
-<body>
+<body<?= ($_COOKIE['collapse_panel'] ?? '') === '1' ? ' class="panel-collapsed"' : '' ?>>
 <header class="topbar">
     <div class="container topbar-inner">
         <a class="brand" href="/bookmarks"><span class="logo">V</span> VAULTLY</a>
         <nav>
+            <?php if (($_COOKIE['collapse_panel'] ?? '') === '1'): ?>
+                <button type="button" id="filter-btn" class="btn">Filter</button>
+            <?php endif; ?>
             <a class="btn btn-primary" href="/bookmarks/new">Add bookmark</a>
             <div class="dropdown">
                 <a href="/bookmarks" class="dropdown-toggle">Bookmarks ▾</a>

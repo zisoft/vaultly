@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS tags (
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Migration: collapse side panel preference.
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS collapse_side_panel TINYINT(1) NOT NULL DEFAULT 0;
+
 -- Migration: pagination & tag-search preferences.
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS per_page INT NOT NULL DEFAULT 25;
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS sticky_pagination TINYINT(1) NOT NULL DEFAULT 0;
@@ -110,6 +113,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
     show_notes TINYINT(1) NOT NULL DEFAULT 0,
     actions VARCHAR(50) NOT NULL DEFAULT 'view,edit,archive,remove',
     open_in VARCHAR(10) NOT NULL DEFAULT 'new',
+    collapse_side_panel TINYINT(1) NOT NULL DEFAULT 0,
     per_page INT NOT NULL DEFAULT 25,
     sticky_pagination TINYINT(1) NOT NULL DEFAULT 0,
     hide_bundles TINYINT(1) NOT NULL DEFAULT 0,

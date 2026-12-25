@@ -416,7 +416,9 @@ if ($method === 'POST' && $path === '/settings') {
         'sticky_pagination' => ($_POST['sticky_pagination'] ?? '') === '1',
         'hide_bundles' => ($_POST['hide_bundles'] ?? '') === '1',
         'tag_search' => in_array($_POST['tag_search'] ?? null, ['strict', 'lax'], true) ? $_POST['tag_search'] : 'strict',
+        'collapse_side_panel' => ($_POST['collapse_side_panel'] ?? '') === '1',
     ]);
+    setcookie('collapse_panel', ($_POST['collapse_side_panel'] ?? '') === '1' ? '1' : '0', time() + 86400 * 365, '/', '', Auth::isHttps(), false);
     // Theme rides in a cookie so the layout can apply it before any DB work.
     setcookie('theme', $_POST['theme'] ?? 'auto', time() + 86400 * 365, '/', '', Auth::isHttps(), false);
     redirect('/settings');

@@ -76,6 +76,15 @@ code { word-break: break-all; }
 
 /* Bookmarks layout */
 .bookmarks-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2.5rem; padding: 1.5rem 0 3rem; }
+body.panel-collapsed .bookmarks-layout { grid-template-columns: minmax(0, 1fr); }
+body.panel-collapsed .sidebar {
+    position: fixed; top: 0; right: 0; height: 100vh; width: 22rem; max-width: 85vw;
+    background: var(--bg); z-index: 30; overflow-y: auto; padding: 1.5rem;
+    transform: translateX(105%); transition: transform .25s ease; box-shadow: -8px 0 24px rgba(0, 0, 0, .15);
+}
+body.drawer-open .sidebar { transform: translateX(0); }
+.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 29; opacity: 0; pointer-events: none; transition: opacity .25s; }
+body.drawer-open .backdrop { opacity: 1; pointer-events: auto; }
 .search-row input[type="search"] { min-width: 0; }
 .entry { min-width: 0; }
 h1.page-title { font-size: 1.4rem; margin: 0; }

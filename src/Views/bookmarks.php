@@ -136,6 +136,7 @@
             </div>
         <?php endif; ?>
     </section>
+    <?php if ($prefs['collapse_side_panel']): ?><div class="backdrop" id="drawer-backdrop"></div><?php endif; ?>
     <aside class="sidebar">
         <?php if (!$prefs['hide_bundles']): ?>
         <h2>Bundles <a href="/bundles" title="Manage bundles" class="sidebar-manage">☰</a></h2>
