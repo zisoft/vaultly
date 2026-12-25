@@ -17,9 +17,9 @@ final class TagRepository
         $sql = 'SELECT t.id, t.name, COUNT(bt.bookmark_id) AS count
                 FROM tags t
                 LEFT JOIN bookmark_tags bt ON bt.tag_id = t.id
-                LEFT JOIN bookmarks b ON b.id = bt.bookmark_id AND b.user_id = :uid
-                WHERE t.user_id = :uid';
-        $params = ['uid' => $userId];
+                LEFT JOIN bookmarks b ON b.id = bt.bookmark_id AND b.user_id = :uid_b
+                WHERE t.user_id = :uid_t';
+        $params = ['uid_b' => $userId, 'uid_t' => $userId];
         if (!empty($filters['q'])) {
             $sql .= ' AND t.name LIKE :q';
             $params['q'] = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $filters['q']) . '%';
