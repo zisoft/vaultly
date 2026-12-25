@@ -46,7 +46,7 @@
         <?php endif; ?>
         <?php foreach ($bookmarks as $b): ?>
             <?php $host = parse_url($b['url'], PHP_URL_HOST) ?? ''; ?>
-            <article class="entry">
+            <article class="entry<?= $b['is_read'] ? '' : ' unread' ?>">
                 <div class="entry-head">
                     <?php if ($host !== ''): ?>
                         <img class="favicon" src="https://www.google.com/s2/favicons?domain=<?= urlencode($host) ?>&sz=32" alt="" onerror="this.style.display='none'">
@@ -68,6 +68,12 @@
                     <span><?= date('d.m.Y', strtotime($b['created_at'])) ?></span> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
+                    <?php if (!$b['is_read']): ?>
+                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/read" class="inline">
+                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                        <button type="submit" class="action-btn">Unread</button>
+                    </form> |
+                    <?php endif; ?>
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                         <?php if (($filters['archived'] ?? 'active') === 'archived'): ?>

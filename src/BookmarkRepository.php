@@ -124,6 +124,12 @@ final class BookmarkRepository
         }
     }
 
+    public static function markRead(PDO $pdo, int $id, int $userId): void
+    {
+        $pdo->prepare('UPDATE bookmarks SET is_read = 1 WHERE id = :id AND user_id = :uid')
+            ->execute(['id' => $id, 'uid' => $userId]);
+    }
+
     public static function setArchived(PDO $pdo, int $id, int $userId, bool $archived): void
     {
         $pdo->prepare('UPDATE bookmarks SET is_archived = :flag WHERE id = :id AND user_id = :uid')

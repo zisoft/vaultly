@@ -462,6 +462,21 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) 
     redirect('/bookmarks');
 }
 
+if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/read$#', $path, $m)) {
+    $user = requireUser();
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (BookmarkRepository::findById($pdo, (int) $m[1], $user['id']) === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    BookmarkRepository::markRead($pdo, (int) $m[1], $user['id']);
+    redirect('/bookmarks');
+}
+
 if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/archive$#', $path, $m)) {
     $user = requireUser();
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
