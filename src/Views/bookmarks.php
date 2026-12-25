@@ -69,18 +69,18 @@
                     <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-                        <?php if (($filters['archived'] ?? 'active') === 'archived'): ?>
-                            <input type="hidden" name="archived_view" value="1">
-                        <?php endif; ?>
+                        <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
                         <button type="submit" class="action-btn"><?= ($filters['archived'] ?? 'active') === 'archived' ? 'Unarchive' : 'Archive' ?></button>
                     </form> |
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline confirm-delete">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                        <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
                         <button type="submit" class="btn-danger">Remove</button>
                     </form>
                     <?php if (!$b['is_read']): ?> |
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/read" class="inline">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                        <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
                         <button type="submit" class="action-btn">&#x1F4D6;&#xFE0E; Unread</button>
                     </form>
                     <?php endif; ?>

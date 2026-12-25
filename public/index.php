@@ -354,8 +354,11 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         $b['favicon'] = FaviconCache::url($user['id'], (string) (parse_url($b['url'], PHP_URL_HOST) ?? ''), $fetchFavicons);
     }
     unset($b);
+    $back = $activeBundle !== null ? '/bundles/' . $activeBundle
+        : ($filters['archived'] ?? 'active') === 'archived' ? '/bookmarks?archived=archived' : '/bookmarks';
     render('bookmarks.php', [
         'bookmarks' => $bookmarks,
+        'back' => $back,
         'filters' => $displayFilters,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
         'bundles' => BundleRepository::listForUser($pdo, $user['id']),
@@ -398,6 +401,12 @@ if ($method === 'GET' && preg_match('#^/favicons/(\d+)/([a-f0-9]{32}\.(?:ico|png
     header('Cache-Control: private, max-age=86400');
     readfile($file);
     exit;
+}
+
+/** Only internal list pages may be a post-action redirect target. */
+function safeBack(?string $back): string
+{
+    return is_string($back) && preg_match('#^/(bookmarks|bundles/\d+)(\?[^#]*)?$#', $back) === 1 ? $back : '/bookmarks';
 }
 
 if ($method === 'GET' && $path === '/bookmarks/metadata') {
@@ -516,7 +525,7 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) 
         exit;
     }
     BookmarkRepository::delete($pdo, (int) $m[1], $user['id']);
-    redirect('/bookmarks');
+    redirect(safeBack($_POST['back'] ?? null));
 }
 
 if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/read$#', $path, $m)) {
@@ -531,7 +540,7 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/read$#', $path, $m)) {
         exit;
     }
     BookmarkRepository::markRead($pdo, (int) $m[1], $user['id']);
-    redirect('/bookmarks');
+    redirect(safeBack($_POST['back'] ?? null));
 }
 
 if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/archive$#', $path, $m)) {
@@ -547,7 +556,7 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/archive$#', $path, $m))
         exit;
     }
     BookmarkRepository::setArchived($pdo, (int) $m[1], $user['id'], !(int) $bookmark['is_archived']);
-    redirect('/bookmarks' . (!empty($_POST['archived_view']) ? '?archived=archived' : ''));
+    redirect(safeBack($_POST['back'] ?? null));
 }
 
 // --- Import / export (Netscape HTML) ---
