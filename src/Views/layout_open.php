@@ -24,9 +24,6 @@
                     <a href="/bookmarks?untagged=1">Untagged</a>
                 </div>
             </div>
-            <?php if (($user['role'] ?? '') === 'admin'): ?>
-                <a href="/users">Users</a>
-            <?php endif; ?>
             <a href="/settings">Settings</a>
             <span class="who"><?= htmlspecialchars($user['username'] ?? '') ?></span>
             <form method="post" action="/logout" class="inline">

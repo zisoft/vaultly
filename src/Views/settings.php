@@ -1,5 +1,9 @@
 <?php require __DIR__ . '/layout_open.php'; ?>
 <h1>Settings</h1>
+<?php if (($user['role'] ?? '') === 'admin'): ?>
+<h2>Administration</h2>
+<p><a href="/users">Manage users</a></p>
+<?php endif; ?>
 <h2>Profile</h2>
 <p><a href="/settings/password">Change password</a></p>
 
