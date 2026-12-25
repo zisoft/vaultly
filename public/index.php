@@ -512,16 +512,17 @@ if ($method === 'GET' && $path === '/bookmarks/metadata') {
 if ($method === 'GET' && $path === '/bookmarks/new') {
     $user = requireUser();
     $prefs = UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id']);
-    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => ['is_read' => $prefs['unread_by_default'] ? 0 : 1], 'error' => null, 'csrf' => Auth::csrfToken()]);
+    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => ['is_read' => $prefs['unread_by_default'] ? 0 : 1, 'shared' => $prefs['shared_by_default']], 'error' => null, 'csrf' => Auth::csrfToken(), 'sharing_enabled' => $prefs['enable_sharing']]);
     exit;
 }
 
 if ($method === 'POST' && $path === '/bookmarks') {
     $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
-    $showForm = static function (?string $error, int $status = 200): void {
+    $showForm = static function (?string $error, int $status = 200) use ($pdo, $user): void {
         render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks',
-            'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken()], $status);
+            'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken(),
+            'sharing_enabled' => UserSettings::getDisplay($pdo, $user['id'])['enable_sharing']], $status);
         exit;
     };
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
@@ -571,7 +572,8 @@ if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)/edit$#', $path, $m)) {
         exit;
     }
     render('bookmark_form.php', ['bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
-        'values' => bookmarkFromRow($bookmark), 'error' => null, 'csrf' => Auth::csrfToken()]);
+        'values' => array_merge(bookmarkFromRow($bookmark), ['shared' => ShareRepository::hasActive(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1])]), 'error' => null, 'csrf' => Auth::csrfToken(),
+        'sharing_enabled' => UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['enable_sharing']]);
     exit;
 }
 
@@ -583,9 +585,10 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) 
         render('not_found.php', [], 404);
         exit;
     }
-    $showForm = static function (?string $error, int $status = 200) use ($bookmark, $m): void {
+    $showForm = static function (?string $error, int $status = 200) use ($bookmark, $m, $pdo, $user): void {
         render('bookmark_form.php', ['bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
-            'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken()], $status);
+            'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken(),
+            'sharing_enabled' => UserSettings::getDisplay($pdo, $user['id'])['enable_sharing']], $status);
         exit;
     };
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
@@ -601,6 +604,14 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) 
     }
     try {
         BookmarkRepository::update($pdo, (int) $m[1], $user['id'], $data);
+        $prefs = UserSettings::getDisplay($pdo, $user['id']);
+        if ($prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
+            if (($_POST['shared'] ?? '') === '1' && !ShareRepository::hasActive($pdo, (int) $m[1])) {
+                ShareRepository::create($pdo, (int) $m[1]);
+            } elseif (($_POST['shared'] ?? '') !== '1' && ShareRepository::hasActive($pdo, (int) $m[1])) {
+                ShareRepository::revoke($pdo, (int) $m[1]);
+            }
+        }
     } catch (Throwable $e) {
         $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
     }
