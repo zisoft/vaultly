@@ -114,7 +114,7 @@ if ($method === 'GET' && $path === '/') {
 
 if ($method === 'GET' && $path === '/login') {
     if (Auth::currentUser() !== null) {
-        redirect('/');
+        redirect('/bookmarks');
     }
     render('login.php', ['csrf' => Auth::csrfToken(), 'error' => null]);
     exit;
@@ -138,7 +138,7 @@ if ($method === 'POST' && $path === '/login') {
         jsonError(500, 'server_error', 'Something went wrong');
     }
     if ($result['ok']) {
-        redirect('/');
+        redirect('/bookmarks');
     }
     $status = $result['reason'] === 'rate_limited' ? 429 : 401;
     $error = $result['reason'] === 'rate_limited'
