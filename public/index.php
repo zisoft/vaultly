@@ -423,13 +423,16 @@ if ($method === 'POST' && $path === '/settings/password') {
     $row = UserRepository::findById($pdo, $user['id']);
     if ($row === null || !password_verify((string) ($_POST['current'] ?? ''), $row['password_hash'])) {
         $fail('Current password is incorrect.');
+        exit;
     }
     $new = (string) ($_POST['new'] ?? '');
     if (strlen($new) < 8) {
         $fail('New password must be at least 8 characters.');
+        exit;
     }
     if ($new !== (string) ($_POST['confirm'] ?? '')) {
         $fail('New passwords do not match.');
+        exit;
     }
     UserRepository::setPassword($pdo, $user['id'], $new);
     render('password_change.php', ['error' => null, 'done' => true]);
