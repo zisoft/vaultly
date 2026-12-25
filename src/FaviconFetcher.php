@@ -32,11 +32,15 @@ final class FaviconFetcher
                 continue;
             }
             $href = self::declaredIcon($html, $scheme . '://' . $host);
-            if ($href !== null && self::isPublicHost((string) parse_url($href, PHP_URL_HOST))) {
-                $icon = self::download($href);
-                if ($icon !== null && self::detectExt($icon) !== null) {
-                    return ['bytes' => $icon, 'ext' => self::detectExt($icon)];
-                }
+            if ($href === null) {
+                continue;
+            }
+            if (!str_starts_with($href, 'data:') && !self::isPublicHost((string) parse_url($href, PHP_URL_HOST))) {
+                continue;
+            }
+            $icon = str_starts_with($href, 'data:') ? self::decodeDataUri($href) : self::download($href);
+            if ($icon !== null && self::detectExt($icon) !== null) {
+                return ['bytes' => $icon, 'ext' => self::detectExt($icon)];
             }
         }
         return null;
@@ -50,6 +54,15 @@ final class FaviconFetcher
             }
         }
         return gethostbynamel($host) !== false;
+    }
+
+    private static function decodeDataUri(string $uri): ?string
+    {
+        if (!preg_match('#^data:image/[^;]+;base64,(.+)$#s', $uri, $m)) {
+            return null;
+        }
+        $bytes = base64_decode($m[1], true);
+        return is_string($bytes) && $bytes !== '' && strlen($bytes) <= 262144 ? $bytes : null;
     }
 
     private static function download(string $url, int $maxBytes = 262144): ?string
