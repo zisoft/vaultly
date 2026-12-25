@@ -358,6 +358,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         : ((($filters['archived'] ?? 'active') === 'archived') ? '/bookmarks?archived=archived' : '/bookmarks');
     render('bookmarks.php', [
         'bookmarks' => $bookmarks,
+        'prefs' => UserSettings::getDisplay($pdo, $user['id']),
         'back' => $back,
         'filters' => $displayFilters,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
@@ -373,7 +374,7 @@ if ($method === 'GET' && $path === '/settings') {
     $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     render('settings.php', [
-        'prefs' => UserSettings::get($pdo, $user['id']),
+        'prefs' => UserSettings::getDisplay($pdo, $user['id']),
         'tokens' => TokenRepository::listForUser($pdo, $user['id']),
         'error' => null,
     ]);
@@ -386,8 +387,53 @@ if ($method === 'POST' && $path === '/settings') {
         render('forbidden.php', [], 403);
         exit;
     }
-    UserSettings::setFetchFavicons(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], ($_POST['fetch_favicons'] ?? '') === '1');
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $actions = array_values(array_intersect(['view', 'edit', 'archive', 'remove'], (array) ($_POST['actions'] ?? [])));
+    UserSettings::saveDisplay($pdo, $user['id'], [
+        'fetch_favicons' => ($_POST['fetch_favicons'] ?? '') === '1',
+        'theme' => in_array($_POST['theme'] ?? null, ['auto', 'light', 'dark'], true) ? $_POST['theme'] : 'auto',
+        'date_format' => in_array($_POST['date_format'] ?? null, ['absolute', 'relative', 'hidden'], true) ? $_POST['date_format'] : 'absolute',
+        'description_layout' => in_array($_POST['description_layout'] ?? null, ['inline', 'separate'], true) ? $_POST['description_layout'] : 'inline',
+        'show_url' => ($_POST['show_url'] ?? '') === '1',
+        'show_notes' => ($_POST['show_notes'] ?? '') === '1',
+        'actions' => $actions,
+        'open_in' => in_array($_POST['open_in'] ?? null, ['new', 'same'], true) ? $_POST['open_in'] : 'new',
+    ]);
+    // Theme rides in a cookie so the layout can apply it before any DB work.
+    setcookie('theme', $_POST['theme'] ?? 'auto', time() + 86400 * 365, '/', '', Auth::isHttps(), false);
     redirect('/settings');
+}
+
+if ($method === 'GET' && $path === '/settings/password') {
+    requireUser();
+    render('password_change.php', ['error' => null, 'done' => false]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/settings/password') {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $fail = static function (string $msg): void {
+        render('password_change.php', ['error' => $msg, 'done' => false], 400);
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    $row = UserRepository::findById($pdo, $user['id']);
+    if ($row === null || !password_verify((string) ($_POST['current'] ?? ''), $row['password_hash'])) {
+        $fail('Current password is incorrect.');
+    }
+    $new = (string) ($_POST['new'] ?? '');
+    if (strlen($new) < 8) {
+        $fail('New password must be at least 8 characters.');
+    }
+    if ($new !== (string) ($_POST['confirm'] ?? '')) {
+        $fail('New passwords do not match.');
+    }
+    UserRepository::setPassword($pdo, $user['id'], $new);
+    render('password_change.php', ['error' => null, 'done' => true]);
+    exit;
 }
 
 if ($method === 'GET' && preg_match('#^/favicons/(\d+)/([a-f0-9]{32}\.(?:ico|png|gif|webp|svg))$#', $path, $m)) {

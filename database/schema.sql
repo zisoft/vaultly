@@ -33,6 +33,15 @@ CREATE TABLE IF NOT EXISTS tags (
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Migration: display preferences.
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS theme VARCHAR(10) NOT NULL DEFAULT 'auto';
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS date_format VARCHAR(10) NOT NULL DEFAULT 'absolute';
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS description_layout VARCHAR(10) NOT NULL DEFAULT 'inline';
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS show_url TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS show_notes TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS actions VARCHAR(50) NOT NULL DEFAULT 'view,edit,archive,remove';
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS open_in VARCHAR(10) NOT NULL DEFAULT 'new';
+
 -- Migration: favicon fetching preference.
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS fetch_favicons TINYINT(1) NOT NULL DEFAULT 1;
 
@@ -88,6 +97,13 @@ CREATE TABLE IF NOT EXISTS user_settings (
     is_read TINYINT(1) NULL,
     shared VARCHAR(20) NOT NULL DEFAULT 'all',
     fetch_favicons TINYINT(1) NOT NULL DEFAULT 1,
+    theme VARCHAR(10) NOT NULL DEFAULT 'auto',
+    date_format VARCHAR(10) NOT NULL DEFAULT 'absolute',
+    description_layout VARCHAR(10) NOT NULL DEFAULT 'inline',
+    show_url TINYINT(1) NOT NULL DEFAULT 0,
+    show_notes TINYINT(1) NOT NULL DEFAULT 0,
+    actions VARCHAR(50) NOT NULL DEFAULT 'view,edit,archive,remove',
+    open_in VARCHAR(10) NOT NULL DEFAULT 'new',
     CONSTRAINT fk_settings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

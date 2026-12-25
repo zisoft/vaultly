@@ -51,9 +51,19 @@
                     <?php if (($b['favicon'] ?? null) !== null): ?>
                         <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="this.style.display='none'">
                     <?php endif; ?>
-                    <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($b['title'] !== '' ? $b['title'] : $b['url']) ?></a>
+                    <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>"<?= $prefs['open_in'] === 'new' ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= htmlspecialchars($b['title'] !== '' ? $b['title'] : $b['url']) ?></a>
                 </div>
-                <?php if ($b['tags'] !== [] || $b['description'] !== null): ?>
+                <?php if ($prefs['show_url']): ?>
+                    <p class="entry-url"><?= htmlspecialchars($b['url']) ?></p>
+                <?php endif; ?>
+                <?php if ($prefs['description_layout'] === 'separate'): ?>
+                    <?php if ($b['tags'] !== []): ?>
+                        <p class="entry-desc"><?= implode(' ', array_map(fn($t) => '<a href="/bookmarks?tag=' . urlencode($t) . '">#' . htmlspecialchars($t) . '</a>', $b['tags'])) ?></p>
+                    <?php endif; ?>
+                    <?php if ($b['description'] !== null): ?>
+                        <p class="entry-desc"><?= htmlspecialchars($b['description']) ?></p>
+                    <?php endif; ?>
+                <?php elseif ($b['tags'] !== [] || $b['description'] !== null): ?>
                     <p class="entry-desc">
                         <?php if ($b['tags'] !== []): ?>
                             <span class="entry-tags"><?= implode(' ', array_map(fn($t) => '<a href="/bookmarks?tag=' . urlencode($t) . '">#' . htmlspecialchars($t) . '</a>', $b['tags'])) ?></span>
@@ -63,20 +73,47 @@
                         <?php endif; ?>
                     </p>
                 <?php endif; ?>
+                <?php if ($prefs['show_notes'] && $b['notes'] !== null && $b['notes'] !== ''): ?>
+                    <p class="entry-notes"><?= htmlspecialchars($b['notes']) ?></p>
+                <?php endif; ?>
                 <div class="entry-foot">
-                    <span><?= date('d.m.Y', strtotime($b['created_at'])) ?></span> |
-                    <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
-                    <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
-                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">
-                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-                        <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
-                        <button type="submit" class="action-btn"><?= ($filters['archived'] ?? 'active') === 'archived' ? 'Unarchive' : 'Archive' ?></button>
-                    </form> |
-                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline confirm-delete">
-                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-                        <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
-                        <button type="submit" class="btn-danger">Remove</button>
-                    </form>
+                    <?php if ($prefs['date_format'] !== 'hidden'): ?>
+                        <span><?php
+                            if ($prefs['date_format'] === 'relative') {
+                                $days = (int) floor((time() - strtotime($b['created_at'])) / 86400);
+                                echo match (true) {
+                                    $days <= 0 => 'today',
+                                    $days === 1 => 'yesterday',
+                                    $days < 7 => $days . ' days ago',
+                                    $days < 30 => (int) floor($days / 7) . ' weeks ago',
+                                    $days < 365 => (int) floor($days / 30) . ' months ago',
+                                    default => (int) floor($days / 365) . ' years ago',
+                                };
+                            } else {
+                                echo date('d.m.Y', strtotime($b['created_at']));
+                            }
+                        ?></span> |
+                    <?php endif; ?>
+                    <?php if (in_array('view', $prefs['actions'], true)): ?>
+                        <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
+                    <?php endif; ?>
+                    <?php if (in_array('edit', $prefs['actions'], true)): ?>
+                        <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
+                    <?php endif; ?>
+                    <?php if (in_array('archive', $prefs['actions'], true)): ?>
+                        <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">
+                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                            <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
+                            <button type="submit" class="action-btn"><?= ($filters['archived'] ?? 'active') === 'archived' ? 'Unarchive' : 'Archive' ?></button>
+                        </form> |
+                    <?php endif; ?>
+                    <?php if (in_array('remove', $prefs['actions'], true)): ?>
+                        <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline confirm-delete">
+                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                            <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
+                            <button type="submit" class="btn-danger">Remove</button>
+                        </form>
+                    <?php endif; ?>
                     <?php if (!$b['is_read']): ?> |
                     <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/read" class="inline">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">

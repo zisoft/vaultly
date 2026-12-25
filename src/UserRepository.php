@@ -36,6 +36,12 @@ final class UserRepository
         return $row === false ? null : $row;
     }
 
+    public static function setPassword(PDO $pdo, int $id, string $password): void
+    {
+        $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id')
+            ->execute(['hash' => password_hash($password, PASSWORD_DEFAULT), 'id' => $id]);
+    }
+
     public static function setActive(PDO $pdo, int $id, bool $active): void
     {
         $pdo->prepare('UPDATE users SET is_active = :active WHERE id = :id')

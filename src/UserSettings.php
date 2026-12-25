@@ -19,6 +19,52 @@ final class UserSettings
             : ['sort' => $row['sort'], 'is_read' => $row['is_read'] === null ? null : (int) $row['is_read'], 'shared' => $row['shared'], 'fetch_favicons' => (bool) $row['fetch_favicons']];
     }
 
+    /** @return array{fetch_favicons:bool, theme:string, date_format:string, description_layout:string, show_url:bool, show_notes:bool, actions:string[], open_in:string} */
+    public static function getDisplay(PDO $pdo, int $userId): array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT fetch_favicons, theme, date_format, description_layout, show_url, show_notes, actions, open_in
+             FROM user_settings WHERE user_id = :uid'
+        );
+        $stmt->execute(['uid' => $userId]);
+        $row = $stmt->fetch();
+        if ($row === false) {
+            return [
+                'fetch_favicons' => true, 'theme' => 'auto', 'date_format' => 'absolute',
+                'description_layout' => 'inline', 'show_url' => false, 'show_notes' => false,
+                'actions' => ['view', 'edit', 'archive', 'remove'], 'open_in' => 'new',
+            ];
+        }
+        return [
+            'fetch_favicons' => (bool) $row['fetch_favicons'],
+            'theme' => in_array($row['theme'], ['auto', 'light', 'dark'], true) ? $row['theme'] : 'auto',
+            'date_format' => in_array($row['date_format'], ['absolute', 'relative', 'hidden'], true) ? $row['date_format'] : 'absolute',
+            'description_layout' => in_array($row['description_layout'], ['inline', 'separate'], true) ? $row['description_layout'] : 'inline',
+            'show_url' => (bool) $row['show_url'],
+            'show_notes' => (bool) $row['show_notes'],
+            'actions' => array_values(array_intersect(['view', 'edit', 'archive', 'remove'], explode(',', $row['actions']))),
+            'open_in' => in_array($row['open_in'], ['new', 'same'], true) ? $row['open_in'] : 'new',
+        ];
+    }
+
+    /** @param array{fetch_favicons:bool, theme:string, date_format:string, description_layout:string, show_url:bool, show_notes:bool, actions:string[], open_in:string} $prefs */
+    public static function saveDisplay(PDO $pdo, int $userId, array $prefs): void
+    {
+        $pdo->prepare(
+            'INSERT INTO user_settings
+                (user_id, fetch_favicons, theme, date_format, description_layout, show_url, show_notes, actions, open_in)
+             VALUES (:uid, :fav, :theme, :date, :layout, :url, :notes, :actions, :open)
+             ON DUPLICATE KEY UPDATE fetch_favicons = VALUES(fetch_favicons), theme = VALUES(theme),
+                date_format = VALUES(date_format), description_layout = VALUES(description_layout),
+                show_url = VALUES(show_url), show_notes = VALUES(show_notes), actions = VALUES(actions), open_in = VALUES(open_in)'
+        )->execute([
+            'uid' => $userId, 'fav' => $prefs['fetch_favicons'] ? 1 : 0, 'theme' => $prefs['theme'],
+            'date' => $prefs['date_format'], 'layout' => $prefs['description_layout'],
+            'url' => $prefs['show_url'] ? 1 : 0, 'notes' => $prefs['show_notes'] ? 1 : 0,
+            'actions' => implode(',', $prefs['actions']), 'open' => $prefs['open_in'],
+        ]);
+    }
+
     public static function setFetchFavicons(PDO $pdo, int $userId, bool $enabled): void
     {
         $pdo->prepare(

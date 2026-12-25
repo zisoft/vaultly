@@ -2,7 +2,7 @@
 // Shared page chrome for logged-in pages. Requires $user and $csrf (injected by render()).
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"<?= in_array($_COOKIE['theme'] ?? null, ['light', 'dark'], true) ? ' data-theme="' . $_COOKIE['theme'] . '"' : '' ?>>
 <head>
     <meta charset="utf-8">
     <title>Vaultly</title>
