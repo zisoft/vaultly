@@ -6,6 +6,7 @@
 <head>
     <meta charset="utf-8">
     <title>Vaultly</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/style.css?v=<?= filemtime(__DIR__ . '/../../public/assets/style.css') ?>">
 </head>
 <body<?= ($_COOKIE['collapse_panel'] ?? '') === '1' ? ' class="panel-collapsed"' : '' ?>>
