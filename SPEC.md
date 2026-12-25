@@ -16,26 +16,25 @@ from outside via a REST API.
 
 ## Must (MVP)
 
-- [ ] Web application in PHP with CSS styling (no frontend framework decided).
-- [ ] Store data in MySQL.
-- [ ] Configuration via `.env` file: DB name, DB user, DB password
+- [x] Web application in PHP with CSS styling (no frontend framework decided).
+- [x] Store data in MySQL.
+- [x] Configuration via `.env` file: DB name, DB user, DB password
       (plus host/driver). `.env` is never committed; commit `.env.example`.
-- [ ] Session-based login (see `AGENTS.md` for auth rules).
-- [ ] User management: admin and normal users (distinct roles). Only admins
+- [x] Session-based login (see `AGENTS.md` for auth rules).
+- [x] User management: admin and normal users (distinct roles). Only admins
       create accounts; no self-registration.
-- [ ] Bookmark CRUD (create, list, view, edit, delete).
-- [ ] Bookmark fields: URL, title, description, notes, read/unread flag, tags.
-- [ ] Filter bookmarks by read/unread state and by tag; search by text
+- [x] Bookmark CRUD (create, list, view, edit, delete).
+- [x] Bookmark fields: URL, title, description, notes, read/unread flag, tags.
+- [x] Filter bookmarks by read/unread state and by tag; search by text
       (title, description, URL).
-- [ ] REST API for external access (`/api/v1/...`, JSON, Bearer API tokens).
-- [ ] Users only ever see and modify their own bookmarks.
-- [ ] Duplicate URLs are blocked per user (same URL twice for one user is
+- [x] REST API for external access (`/api/v1/...`, JSON, Bearer API tokens).
+- [x] Users only ever see and modify their own bookmarks.
+- [x] Duplicate URLs are blocked per user (same URL twice for one user is
       rejected).
-- [ ] Export/import of bookmarks in netscape HTML format.
+- [x] Export/import of bookmarks in netscape HTML format.
 
 ## Should (later)
 
-- Import/export (e.g. browser bookmark formats).
 - Sharing bookmarks via public links.
 - Richer search and sorting.
 

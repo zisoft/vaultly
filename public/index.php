@@ -20,6 +20,7 @@ use Vaultly\BookmarkRepository;
 use Vaultly\Config;
 use Vaultly\NetscapeExport;
 use Vaultly\NetscapeImport;
+use Vaultly\ShareRepository;
 use Vaultly\TokenRepository;
 use Vaultly\Database;
 use Vaultly\UserRepository;
@@ -63,6 +64,33 @@ if ($method === 'GET' && $path === '/api/v1/health') {
     } catch (Throwable) {
         jsonError(503, 'db_unavailable', 'Database unavailable');
     }
+    exit;
+}
+
+// Public share link: no login required, shows only title/URL/description/tags.
+if ($method === 'GET' && preg_match('#^/s/([a-f0-9]{64})$#', $path, $m)) {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $link = ShareRepository::findByToken($pdo, $m[1]);
+    $bookmark = null;
+    if ($link !== null) {
+        $stmt = $pdo->prepare('SELECT * FROM bookmarks WHERE id = :id');
+        $stmt->execute(['id' => $link['bookmark_id']]);
+        $row = $stmt->fetch();
+        $bookmark = $row === false ? null : $row;
+        if ($bookmark !== null) {
+            $tagStmt = $pdo->prepare(
+                'SELECT t.name FROM tags t JOIN bookmark_tags bt ON bt.tag_id = t.id
+                 WHERE bt.bookmark_id = :id ORDER BY t.name'
+            );
+            $tagStmt->execute(['id' => $link['bookmark_id']]);
+            $bookmark['tags'] = $tagStmt->fetchAll(PDO::FETCH_COLUMN);
+        }
+    }
+    if ($bookmark === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    render('share_view.php', ['bookmark' => $bookmark]);
     exit;
 }
 
@@ -317,7 +345,11 @@ if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)$#', $path, $m)) {
         render('not_found.php', [], 404);
         exit;
     }
-    render('bookmark_view.php', ['bookmark' => $bookmark, 'csrf' => Auth::csrfToken()]);
+    render('bookmark_view.php', [
+        'bookmark' => $bookmark,
+        'csrf' => Auth::csrfToken(),
+        'has_share' => ShareRepository::hasActive(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1]),
+    ]);
     exit;
 }
 
@@ -595,6 +627,31 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         jsonError(405, 'method_not_allowed', 'Method not allowed.');
     }
     jsonError(404, 'not_found', 'Not found.');
+}
+
+if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/(share|unshare)$#', $path, $m)) {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (BookmarkRepository::findById($pdo, (int) $m[1], $user['id']) === null) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('forbidden.php', [], 403);
+        exit;
+    }
+    if ($m[2] === 'share') {
+        $token = ShareRepository::create($pdo, (int) $m[1]);
+        $scheme = Auth::isHttps() ? 'https' : 'http';
+        render('share_created.php', [
+            'shareUrl' => $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/s/' . $token,
+            'bookmarkId' => (int) $m[1],
+        ]);
+    } else {
+        ShareRepository::revoke($pdo, (int) $m[1]);
+        redirect('/bookmarks/' . $m[1]);
+    }
+    exit;
 }
 
 if (str_starts_with($path, '/api/')) {

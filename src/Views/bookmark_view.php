@@ -17,6 +17,19 @@
     <?php endif; ?>
     <p>Saved <?= htmlspecialchars($bookmark['created_at']) ?>, updated <?= htmlspecialchars($bookmark['updated_at']) ?></p>
     <p>
+        <?php if ($has_share): ?>
+            <form method="post" action="/bookmarks/<?= (int) $bookmark['id'] ?>/unshare" class="inline">
+                <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                <button type="submit">Revoke share link</button>
+            </form>
+        <?php else: ?>
+            <form method="post" action="/bookmarks/<?= (int) $bookmark['id'] ?>/share" class="inline">
+                <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                <button type="submit">Create share link</button>
+            </form>
+        <?php endif; ?>
+    </p>
+    <p>
         <a href="/bookmarks/<?= (int) $bookmark['id'] ?>/edit">Edit</a>
         <form method="post" action="/bookmarks/<?= (int) $bookmark['id'] ?>/delete" class="inline">
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
