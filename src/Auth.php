@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vaultly;
+
+use PDO;
+
+final class Auth
+{
+    public const MAX_FAILURES = 5;
+    public const WINDOW_MINUTES = 15;
+
+    public static function isHttps(): bool
+    {
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    }
+
+    public static function start(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            return;
+        }
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'httponly' => true,
+            'secure' => self::isHttps(),
+            'samesite' => 'Lax',
+        ]);
+        session_start();
+    }
+
+    /** @return array{id:int, username:string, role:string}|null */
+    public static function currentUser(): ?array
+    {
+        if (empty($_SESSION['user_id'])) {
+            return null;
+        }
+        return [
+            'id' => (int) $_SESSION['user_id'],
+            'username' => (string) $_SESSION['username'],
+            'role' => (string) $_SESSION['role'],
+        ];
+    }
+
+    public static function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['csrf'];
+    }
+
+    public static function validateCsrf(?string $token): bool
+    {
+        return is_string($token) && !empty($_SESSION['csrf'])
+            && hash_equals($_SESSION['csrf'], $token);
+    }
+
+    /**
+     * @return array{ok:bool, reason?:'invalid'|'rate_limited', user?:array{id:int, username:string, role:string}}
+     */
+    public static function login(PDO $pdo, string $username, string $password, string $ip): array
+    {
+        if (self::recentFailures($pdo, $ip, $username) >= self::MAX_FAILURES) {
+            return ['ok' => false, 'reason' => 'rate_limited'];
+        }
+
+        $user = UserRepository::findByUsername($pdo, $username);
+        $valid = $user !== null && $user['is_active'] === 1
+            && password_verify($password, $user['password_hash']);
+
+        if (!$valid) {
+            self::recordAttempt($pdo, $ip, $username, false);
+            usleep(500_000); // slow down guessing
+            return ['ok' => false, 'reason' => 'invalid'];
+        }
+
+        self::recordAttempt($pdo, $ip, $username, true);
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['username'] = $user['username'];
+        $_SESSION['role'] = $user['role'];
+        $_SESSION['csrf'] = bin2hex(random_bytes(32)); // rotate on privilege change
+        return ['ok' => true, 'user' => [
+            'id' => $user['id'],
+            'username' => $user['username'],
+            'role' => $user['role'],
+        ]];
+    }
+
+    public static function logout(): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'] ?? '',
+                (bool) $params['secure'], (bool) $params['httponly']);
+        }
+        session_destroy();
+    }
+
+    private static function recentFailures(PDO $pdo, string $ip, string $username): int
+    {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM login_attempts
+             WHERE ip = :ip AND username = :username AND success = 0
+               AND attempted_at >= (NOW() - INTERVAL ' . self::WINDOW_MINUTES . ' MINUTE)'
+        );
+        $stmt->execute(['ip' => $ip, 'username' => $username]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    private static function recordAttempt(PDO $pdo, string $ip, string $username, bool $success): void
+    {
+        $pdo->prepare('INSERT INTO login_attempts (ip, username, success) VALUES (:ip, :username, :success)')
+            ->execute(['ip' => $ip, 'username' => $username, 'success' => $success ? 1 : 0]);
+    }
+}

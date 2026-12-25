@@ -12,7 +12,7 @@ Rules for AI agents working on this project. This file takes precedence, unless 
 ## Environment / Host
 
 - The web root is `public/`; the only entry point is `public/index.php`. Everything else lives outside the web root (`src/`, `config/`, `database/`).
-- PHP version: assume **8.2+**, but verify on the host (panel/phpinfo) before writing production code and record it here.
+- PHP version: local dev = **8.6.1** (Homebrew, verified 2026-12-25); production host: verify (panel/phpinfo) before writing production code and record it here. Minimum: **8.2+**.
 - Do not assume CLI cron jobs, Composer updates on the host, or write access outside defined directories — ask instead of guessing.
 - Configuration (DB credentials, secrets) **only** via a non-committed config file or environment variables, never hardcoded. Commit `*.example` templates.
 

@@ -13,4 +13,4 @@ db-stop:
 	brew services stop mariadb
 
 lint:
-	@for f in $$(find public src -name '*.php'); do php -l $$f || exit 1; done
+	@for f in $$(find public src scripts -name '*.php'); do php -l $$f || exit 1; done

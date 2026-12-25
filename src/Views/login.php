@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Sign in — Vaultly</title>
+    <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main class="card">
+    <h1>Vaultly</h1>
+    <?php if ($error !== null): ?>
+        <p class="error"><?= htmlspecialchars($error) ?></p>
+    <?php endif; ?>
+    <form method="post" action="/login">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+        <label>Username <input name="username" autocomplete="username" required autofocus></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+    </form>
+</main>
+</body>
+</html>
