@@ -68,7 +68,7 @@
                     <span><?= date('d.m.Y', strtotime($b['created_at'])) ?></span> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
                     <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
-                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline">
+                    <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/delete" class="inline confirm-delete">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                         <button type="submit" class="btn-danger">Remove</button>
                     </form>

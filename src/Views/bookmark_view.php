@@ -21,7 +21,7 @@
         </form>
     <?php endif; ?>
     <a class="btn" href="/bookmarks/<?= (int) $bookmark['id'] ?>/edit">Edit</a>
-    <form method="post" action="/bookmarks/<?= (int) $bookmark['id'] ?>/delete" class="inline">
+    <form method="post" action="/bookmarks/<?= (int) $bookmark['id'] ?>/delete" class="inline confirm-delete">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
         <button type="submit" class="btn-danger">Delete</button>
     </form>
