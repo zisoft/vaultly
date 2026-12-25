@@ -264,7 +264,7 @@ final class BookmarkRepository
     }
 
     /** @param string[] $names */
-    private static function syncTags(PDO $pdo, int $bookmarkId, array $names): void
+    private static function syncTags(PDO $pdo, int $userId, int $bookmarkId, array $names): void
     {
         $pdo->prepare('DELETE FROM bookmark_tags WHERE bookmark_id = :id')
             ->execute(['id' => $bookmarkId]);
