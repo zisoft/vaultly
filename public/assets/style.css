@@ -62,7 +62,7 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .config-panel fieldset { border: none; padding: 0; margin: 0; display: flex; gap: 1rem; }
 .config-panel legend { font-weight: 500; margin-bottom: .3rem; }
 .radio { display: flex; gap: .4rem; align-items: center; white-space: nowrap; }
-.entry { padding: 1rem 0; }
+.entry { padding: .55rem 0; }
 .entry-head { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .entry-title { min-width: 0; }
 .entry-head img.favicon { width: 16px; height: 16px; flex-shrink: 0; }
