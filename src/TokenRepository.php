@@ -54,7 +54,7 @@ final class TokenRepository
 
     public static function revoke(PDO $pdo, int $id, int $userId): void
     {
-        $pdo->prepare('UPDATE api_tokens SET revoked_at = UTC_TIMESTAMP() WHERE id = :id AND user_id = :uid')
+        $pdo->prepare('DELETE FROM api_tokens WHERE id = :id AND user_id = :uid')
             ->execute(['id' => $id, 'uid' => $userId]);
     }
 }

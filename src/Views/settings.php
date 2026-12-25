@@ -15,21 +15,18 @@
     <p>No tokens yet.</p>
 <?php endif; ?>
 <table>
-    <thead><tr><th>Name</th><th>Created</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Created</th><th>Expires</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($tokens as $t): ?>
         <tr>
             <td><?= htmlspecialchars($t['name'] ?? '—') ?></td>
             <td><?= htmlspecialchars($t['created_at']) ?></td>
             <td><?= htmlspecialchars($t['expires_at']) ?></td>
-            <td><?= $t['revoked_at'] !== null ? 'revoked' : 'active' ?></td>
             <td>
-                <?php if ($t['revoked_at'] === null): ?>
-                    <form method="post" action="/tokens/<?= (int) $t['id'] ?>/revoke" class="inline">
-                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-                        <button type="submit" class="btn">Revoke</button>
-                    </form>
-                <?php endif; ?>
+                <form method="post" action="/tokens/<?= (int) $t['id'] ?>/revoke" class="inline">
+                    <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                    <button type="submit" class="btn">Revoke</button>
+                </form>
             </td>
         </tr>
     <?php endforeach; ?>
