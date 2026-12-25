@@ -504,6 +504,12 @@ function apiResource(array $row): array
     ];
 }
 
+if ($method === 'GET' && $path === '/api/v1/tags') {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $user = apiUser($pdo, Config::load(dirname(__DIR__)));
+    apiJson(200, BookmarkRepository::tagsForUser($pdo, $user['id']));
+}
+
 if (str_starts_with($path, '/api/v1/bookmarks')) {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));

@@ -169,6 +169,19 @@ final class BookmarkRepository
         return $rows;
     }
 
+    /** @return array<int, array{name:string, count:int}> tags used by this user, with bookmark counts */
+    public static function tagsForUser(PDO $pdo, int $userId): array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT t.name, COUNT(*) AS count FROM tags t
+             JOIN bookmark_tags bt ON bt.tag_id = t.id
+             JOIN bookmarks b ON b.id = bt.bookmark_id
+             WHERE b.user_id = :uid GROUP BY t.id, t.name ORDER BY t.name'
+        );
+        $stmt->execute(['uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+
     /** @return string[] */
     private static function tagsFor(PDO $pdo, int $bookmarkId): array
     {
