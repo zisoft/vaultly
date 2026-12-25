@@ -18,10 +18,11 @@ final class BookmarkRepository
         $title = trim((string) ($input['title'] ?? ''));
         $description = trim((string) ($input['description'] ?? ''));
         $notes = trim((string) ($input['notes'] ?? ''));
-        $isRead = ($input['is_read'] ?? null) === '1';
+        $isRead = in_array($input['is_read'] ?? null, [true, 1, '1'], true);
+        $tagList = is_array($input['tags'] ?? null) ? $input['tags'] : explode(',', (string) ($input['tags'] ?? ''));
         $tags = [];
         $seen = [];
-        foreach (explode(',', (string) ($input['tags'] ?? '')) as $raw) {
+        foreach ($tagList as $raw) {
             $name = trim($raw);
             if ($name === '' || isset($seen[strtolower($name)])) {
                 continue;

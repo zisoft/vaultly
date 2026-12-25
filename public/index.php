@@ -20,6 +20,7 @@ use Vaultly\BookmarkRepository;
 use Vaultly\Config;
 use Vaultly\NetscapeExport;
 use Vaultly\NetscapeImport;
+use Vaultly\TokenRepository;
 use Vaultly\Database;
 use Vaultly\UserRepository;
 
@@ -418,6 +419,172 @@ if ($method === 'POST' && $path === '/bookmarks/import') {
     $result = NetscapeImport::import(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $entries);
     render('import_result.php', $result);
     exit;
+}
+
+// --- API tokens (web UI) ---
+
+if ($method === 'GET' && $path === '/tokens') {
+    $user = requireUser();
+    render('tokens.php', [
+        'tokens' => TokenRepository::listForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']),
+        'csrf' => Auth::csrfToken(), 'error' => null,
+    ]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/tokens') {
+    $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        render('tokens.php', ['tokens' => TokenRepository::listForUser($pdo, $user['id']),
+            'csrf' => Auth::csrfToken(), 'error' => 'Invalid form. Please try again.'], 403);
+        exit;
+    }
+    $days = (int) ($_POST['days'] ?? 0);
+    if (!in_array($days, [30, 90, 365], true)) {
+        render('tokens.php', ['tokens' => TokenRepository::listForUser($pdo, $user['id']),
+            'csrf' => Auth::csrfToken(), 'error' => 'Invalid expiry.'], 400);
+        exit;
+    }
+    $name = trim((string) ($_POST['name'] ?? ''));
+    render('token_created.php', ['token' => TokenRepository::create($pdo, $user['id'], $name === '' ? null : $name, $days)]);
+    exit;
+}
+
+if ($method === 'POST' && preg_match('#^/tokens/(\d+)/revoke$#', $path, $m)) {
+    $user = requireUser();
+    if (Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        TokenRepository::revoke(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1], $user['id']);
+    }
+    redirect('/tokens');
+}
+
+// --- REST API (Bearer token only) ---
+
+function apiUser(PDO $pdo, array $config): array
+{
+    if (($config['APP_ENV'] ?? 'local') === 'production' && !Auth::isHttps()) {
+        jsonError(403, 'forbidden', 'API tokens require HTTPS.');
+    }
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (!str_starts_with($header, 'Bearer ')) {
+        jsonError(401, 'unauthorized', 'Missing bearer token.');
+    }
+    $user = TokenRepository::authenticate($pdo, substr($header, 7));
+    if ($user === null) {
+        jsonError(401, 'unauthorized', 'Invalid or expired token.');
+    }
+    return $user;
+}
+
+function apiBody(): array
+{
+    $decoded = json_decode((string) file_get_contents('php://input'), true);
+    if (!is_array($decoded)) {
+        jsonError(400, 'invalid_json', 'Request body must be a JSON object.');
+    }
+    return $decoded;
+}
+
+function apiJson(int $status, mixed $data): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data);
+    exit;
+}
+
+function apiResource(array $row): array
+{
+    return [
+        'id' => (int) $row['id'], 'url' => $row['url'], 'title' => $row['title'],
+        'description' => $row['description'], 'notes' => $row['notes'],
+        'is_read' => (bool) $row['is_read'], 'tags' => $row['tags'] ?? [],
+        'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'],
+    ];
+}
+
+if (str_starts_with($path, '/api/v1/bookmarks')) {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $user = apiUser($pdo, Config::load(dirname(__DIR__)));
+
+    if ($method === 'GET' && $path === '/api/v1/bookmarks') {
+        $filters = [];
+        if (trim((string) ($_GET['q'] ?? '')) !== '') {
+            $filters['q'] = trim((string) $_GET['q']);
+        }
+        if (trim((string) ($_GET['tag'] ?? '')) !== '') {
+            $filters['tag'] = trim((string) $_GET['tag']);
+        }
+        if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
+            $filters['is_read'] = (int) $_GET['is_read'];
+        }
+        apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters)));
+    }
+
+    if ($method === 'POST' && $path === '/api/v1/bookmarks') {
+        [$data, $error] = BookmarkRepository::validate(apiBody());
+        if ($error !== null) {
+            jsonError(400, 'invalid_input', $error);
+        }
+        if (BookmarkRepository::findByUrl($pdo, $user['id'], $data['url']) !== null) {
+            jsonError(409, 'conflict', 'URL already saved.');
+        }
+        try {
+            $id = BookmarkRepository::create($pdo, $user['id'], $data);
+        } catch (Throwable $e) {
+            if ((string) $e->getCode() === '23000') {
+                jsonError(409, 'conflict', 'URL already saved.');
+            }
+            jsonError(500, 'server_error', 'Something went wrong.');
+        }
+        apiJson(201, apiResource(BookmarkRepository::findById($pdo, $id, $user['id'])));
+    }
+
+    if (preg_match('#^/api/v1/bookmarks/(\d+)$#', $path, $m)) {
+        $id = (int) $m[1];
+        $bookmark = BookmarkRepository::findById($pdo, $id, $user['id']);
+        if ($bookmark === null) {
+            jsonError(404, 'not_found', 'Bookmark not found.');
+        }
+        if ($method === 'GET') {
+            apiJson(200, apiResource($bookmark));
+        }
+        if ($method === 'PATCH') {
+            $body = apiBody();
+            $merged = [
+                'url' => $body['url'] ?? $bookmark['url'],
+                'title' => $body['title'] ?? $bookmark['title'],
+                'description' => $body['description'] ?? $bookmark['description'],
+                'notes' => $body['notes'] ?? $bookmark['notes'],
+                'is_read' => $body['is_read'] ?? ($bookmark['is_read'] ? 1 : 0),
+                'tags' => $body['tags'] ?? $bookmark['tags'],
+            ];
+            [$data, $error] = BookmarkRepository::validate($merged);
+            if ($error !== null) {
+                jsonError(400, 'invalid_input', $error);
+            }
+            $dup = BookmarkRepository::findByUrl($pdo, $user['id'], $data['url']);
+            if ($dup !== null && (int) $dup['id'] !== $id) {
+                jsonError(409, 'conflict', 'URL already saved.');
+            }
+            try {
+                BookmarkRepository::update($pdo, $id, $user['id'], $data);
+            } catch (Throwable $e) {
+                if ((string) $e->getCode() === '23000') {
+                    jsonError(409, 'conflict', 'URL already saved.');
+                }
+                jsonError(500, 'server_error', 'Something went wrong.');
+            }
+            apiJson(200, apiResource(BookmarkRepository::findById($pdo, $id, $user['id'])));
+        }
+        if ($method === 'DELETE') {
+            BookmarkRepository::delete($pdo, $id, $user['id']);
+            apiJson(200, ['deleted' => true]);
+        }
+        jsonError(405, 'method_not_allowed', 'Method not allowed.');
+    }
+    jsonError(404, 'not_found', 'Not found.');
 }
 
 if (str_starts_with($path, '/api/')) {

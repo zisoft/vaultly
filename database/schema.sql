@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 CREATE TABLE IF NOT EXISTS api_tokens (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNSIGNED NOT NULL,
+    name VARCHAR(100) NULL,
     token_hash CHAR(64) NOT NULL UNIQUE,
     expires_at TIMESTAMP NOT NULL,
     revoked_at TIMESTAMP NULL,
@@ -57,3 +58,6 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     KEY idx_user (user_id),
     CONSTRAINT fk_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Idempotent migration for databases created before the `name` column existed.
+ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS name VARCHAR(100) NULL AFTER user_id;
