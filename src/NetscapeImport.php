@@ -16,7 +16,7 @@ use PDO;
  */
 final class NetscapeImport
 {
-    /** @return array<int, array{url:string, title:string, description:?string, date:int|null, folders:string[], tags:string[]}> */
+    /** @return array<int, array{url:string, title:string, description:?string, date:int|null, folders:string[], tags:string[], is_read:bool}> */
     public static function parse(string $html): array
     {
         $doc = new DOMDocument();
@@ -38,6 +38,7 @@ final class NetscapeImport
                 'url' => $entry['url'],
                 'title' => mb_substr($entry['title'], 0, 255), // imports truncate instead of failing
                 'description' => $entry['description'],
+                'is_read' => $entry['is_read'],
                 'tags' => array_values(array_unique([...$entry['tags'], ...$entry['folders']])),
             ]);
             if ($error !== null || BookmarkRepository::findByUrl($pdo, $userId, $data['url']) !== null) {
@@ -64,6 +65,8 @@ final class NetscapeImport
                     'description' => null,
                     'date' => self::epoch($child->getAttribute('add_date')),
                     'folders' => self::ancestorFolders($child),
+                    // Linkding writes TOREAD: 1 = to-read (unread), 0 = read; absent = unread (default).
+                    'is_read' => $child->getAttribute('toread') === '0',
                     'tags' => array_values(array_filter(array_map('trim', explode(',', $child->getAttribute('tags'))))),
                 ];
             } elseif ($child->nodeName === 'dd' && $entries !== []) {
