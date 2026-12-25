@@ -69,5 +69,13 @@ CREATE TABLE IF NOT EXISTS share_links (
     CONSTRAINT fk_share_bookmark FOREIGN KEY (bookmark_id) REFERENCES bookmarks (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id INT UNSIGNED PRIMARY KEY,
+    sort VARCHAR(20) NOT NULL DEFAULT 'newest',
+    is_read TINYINT(1) NULL,
+    shared VARCHAR(20) NOT NULL DEFAULT 'all',
+    CONSTRAINT fk_settings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Idempotent migration for databases created before the `name` column existed.
 ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS name VARCHAR(100) NULL AFTER user_id;

@@ -9,19 +9,37 @@
                     <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
                 <?php endforeach; ?>
             <?php endif; ?>
-            <select name="sort" aria-label="Sort">
-                <option value="newest" <?= ($filters['sort'] ?? 'newest') === 'newest' ? 'selected' : '' ?>>Newest</option>
-                <option value="oldest" <?= ($filters['sort'] ?? '') === 'oldest' ? 'selected' : '' ?>>Oldest</option>
-                <option value="title" <?= ($filters['sort'] ?? '') === 'title' ? 'selected' : '' ?>>Title A–Z</option>
-            </select>
+            <button type="button" class="btn" id="config-toggle" title="Search settings" aria-expanded="<?= $config_open ? 'true' : 'false' ?>">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="white"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="white"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="white"/></svg>
+            </button>
             <button type="submit" class="btn">Search</button>
         </form>
-        <div class="segmented">
-            <?php foreach (['' => 'All', '0' => 'Unread', '1' => 'Read'] as $value => $label): ?>
-                <a href="/bookmarks?<?= http_build_query(array_filter(['q' => $filters['q'] ?? '', 'tag' => implode(',', $filters['tags'] ?? []), 'sort' => $filters['sort'] ?? 'newest', 'is_read' => $value], fn($v) => $v !== '' && $v !== null)) ?>"
-                   class="<?= ($filters['is_read'] ?? '') === $value ? 'active' : '' ?>"><?= $label ?></a>
+        <form method="get" action="/bookmarks" id="config-panel" class="config-panel" <?= $config_open ? '' : 'hidden' ?>>
+            <input type="hidden" name="config" value="1">
+            <input type="hidden" name="q" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
+            <?php foreach ($filters['tags'] ?? [] as $tag): ?>
+                <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
             <?php endforeach; ?>
-        </div>
+            <label>Sort order
+                <select name="sort">
+                    <option value="newest" <?= ($filters['sort'] ?? 'newest') === 'newest' ? 'selected' : '' ?>>Newest first</option>
+                    <option value="oldest" <?= ($filters['sort'] ?? '') === 'oldest' ? 'selected' : '' ?>>Oldest first</option>
+                    <option value="title" <?= ($filters['sort'] ?? '') === 'title' ? 'selected' : '' ?>>Title A–Z</option>
+                </select>
+            </label>
+            <fieldset><legend>Read state</legend>
+                <label class="radio"><input type="radio" name="is_read" value="all" <?= !isset($filters['is_read']) ? 'checked' : '' ?>> All</label>
+                <label class="radio"><input type="radio" name="is_read" value="0" <?= ($filters['is_read'] ?? '') === '0' ? 'checked' : '' ?>> Unread only</label>
+                <label class="radio"><input type="radio" name="is_read" value="1" <?= ($filters['is_read'] ?? '') === '1' ? 'checked' : '' ?>> Read only</label>
+            </fieldset>
+            <fieldset><legend>Shared</legend>
+                <label class="radio"><input type="radio" name="shared" value="all" <?= ($filters['shared'] ?? 'all') === 'all' ? 'checked' : '' ?>> All</label>
+                <label class="radio"><input type="radio" name="shared" value="shared" <?= ($filters['shared'] ?? '') === 'shared' ? 'checked' : '' ?>> Shared only</label>
+                <label class="radio"><input type="radio" name="shared" value="not_shared" <?= ($filters['shared'] ?? '') === 'not_shared' ? 'checked' : '' ?>> Not shared</label>
+            </fieldset>
+            <label class="checkbox"><input type="checkbox" name="save_default" value="1"> Save as default</label>
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </form>
         <?php if ($bookmarks === []): ?>
             <p>No bookmarks found.</p>
         <?php endif; ?>
@@ -82,4 +100,11 @@
         <p><a href="/bookmarks/import">Import</a> · <a href="/bookmarks/export">Export</a></p>
     </aside>
 </div>
+<script>
+document.getElementById('config-toggle').addEventListener('click', function () {
+    var panel = document.getElementById('config-panel');
+    panel.hidden = !panel.hidden;
+    this.setAttribute('aria-expanded', String(!panel.hidden));
+});
+</script>
 <?php require __DIR__ . '/layout_close.php'; ?>

@@ -22,6 +22,7 @@ use Vaultly\NetscapeExport;
 use Vaultly\NetscapeImport;
 use Vaultly\ShareRepository;
 use Vaultly\TokenRepository;
+use Vaultly\UserSettings;
 use Vaultly\Database;
 use Vaultly\UserRepository;
 
@@ -304,7 +305,29 @@ if ($method === 'GET' && $path === '/bookmarks') {
     if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
         $filters['is_read'] = (int) $_GET['is_read'];
     }
-    $filters['sort'] = in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true) ? $_GET['sort'] : 'newest';
+    if (in_array($_GET['shared'] ?? null, ['all', 'shared', 'not_shared'], true)) {
+        $filters['shared'] = $_GET['shared'];
+    }
+    if (in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true)) {
+        $filters['sort'] = $_GET['sort'];
+    }
+    $hasExplicitFilter = array_key_exists('q', $_GET) || array_key_exists('tag', $_GET)
+        || array_key_exists('is_read', $_GET) || array_key_exists('sort', $_GET) || array_key_exists('shared', $_GET);
+    if (($_GET['save_default'] ?? '') === '1' && isset($filters['sort'], $filters['shared'])) {
+        UserSettings::save($pdo, $user['id'], [
+            'sort' => $filters['sort'], 'is_read' => $filters['is_read'] ?? null, 'shared' => $filters['shared'],
+        ]);
+    } elseif (!$hasExplicitFilter) {
+        // No filters in the URL: fall back to the saved defaults.
+        $prefs = UserSettings::get($pdo, $user['id']);
+        $filters['sort'] = $prefs['sort'];
+        $filters['shared'] = $prefs['shared'];
+        if ($prefs['is_read'] !== null) {
+            $filters['is_read'] = $prefs['is_read'];
+        }
+    }
+    $filters['sort'] ??= 'newest';
+    $filters['shared'] ??= 'all';
     $perPage = 25;
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $total = BookmarkRepository::countFor($pdo, $user['id'], $filters);
@@ -313,13 +336,14 @@ if ($method === 'GET' && $path === '/bookmarks') {
     $displayFilters = [
         'q' => $filters['q'] ?? '', 'tags' => $filters['tags'] ?? [],
         'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
-        'sort' => $filters['sort'], 'page' => $page,
+        'sort' => $filters['sort'], 'shared' => $filters['shared'], 'page' => $page,
     ];
     render('bookmarks.php', [
         'bookmarks' => BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage),
         'filters' => $displayFilters,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
         'page' => $page, 'pages' => $pages,
+        'config_open' => isset($_GET['config']),
     ]);
     exit;
 }
@@ -578,6 +602,12 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         }
         if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
             $filters['is_read'] = (int) $_GET['is_read'];
+        }
+        if (in_array($_GET['shared'] ?? null, ['all', 'shared', 'not_shared'], true)) {
+            $filters['shared'] = $_GET['shared'];
+        }
+        if (in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true)) {
+            $filters['sort'] = $_GET['sort'];
         }
         apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters)));
     }

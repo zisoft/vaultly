@@ -145,6 +145,11 @@ final class BookmarkRepository
             $sql .= ' AND b.is_read = :is_read';
             $params['is_read'] = $filters['is_read'];
         }
+        if (($filters['shared'] ?? 'all') === 'shared') {
+            $sql .= ' AND EXISTS (SELECT 1 FROM share_links sl WHERE sl.bookmark_id = b.id AND sl.revoked_at IS NULL)';
+        } elseif (($filters['shared'] ?? 'all') === 'not_shared') {
+            $sql .= ' AND NOT EXISTS (SELECT 1 FROM share_links sl WHERE sl.bookmark_id = b.id AND sl.revoked_at IS NULL)';
+        }
         if (!empty($filters['q'])) {
             $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']) . '%';
             $sql .= " AND (b.title LIKE :q1 ESCAPE '!' OR b.description LIKE :q2 ESCAPE '!'
