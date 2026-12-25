@@ -519,6 +519,24 @@ function safeBack(?string $back): string
     return is_string($back) && preg_match('~^/(?:bookmarks|bundles/\d+)(?:\?.*)?$~', $back) === 1 ? $back : '/bookmarks';
 }
 
+/** Allowlisted redirect target for tag actions: only /tags with its own filter params. */
+function safeTagsBack(?string $back): string
+{
+    if (!is_string($back) || !str_starts_with($back, '/tags')) {
+        return '/tags';
+    }
+    $parts = parse_url($back);
+    if (($parts['path'] ?? '') !== '/tags') {
+        return '/tags';
+    }
+    parse_str($parts['query'] ?? '', $query);
+    $allowed = array_intersect_key($query, array_flip(['q', 'unused_only', 'sort']));
+    if ($allowed === []) {
+        return '/tags';
+    }
+    return '/tags?' . http_build_query($allowed);
+}
+
 if ($method === 'GET' && $path === '/bookmarks/metadata') {
     $user = requireUser();
     $url = trim((string) ($_GET['url'] ?? ''));
@@ -1208,7 +1226,7 @@ if ($method === 'POST' && $path === '/tags') {
     } catch (Throwable) {
         $showForm('A tag with this name already exists.', 409);
     }
-    redirect('/tags');
+    redirect(safeTagsBack($_POST['back'] ?? null));
 }
 
 if ($method === 'GET' && preg_match('#^/tags/(\d+)/edit$#', $path, $m)) {
@@ -1245,7 +1263,7 @@ if ($method === 'POST' && preg_match('#^/tags/(\d+)$#', $path, $m)) {
         $showForm('A tag with this name already exists.', 409);
     }
     TagRepository::rename($pdo, (int) $m[1], $user['id'], $name);
-    redirect('/tags');
+    redirect(safeTagsBack($_POST['back'] ?? null));
 }
 
 if ($method === 'POST' && preg_match('#^/tags/(\d+)/delete$#', $path, $m)) {
@@ -1260,7 +1278,7 @@ if ($method === 'POST' && preg_match('#^/tags/(\d+)/delete$#', $path, $m)) {
         exit;
     }
     TagRepository::delete($pdo, (int) $m[1], $user['id']);
-    redirect('/tags');
+    redirect(safeTagsBack($_POST['back'] ?? null));
 }
 
 if ($method === 'GET' && $path === '/tags/merge') {

@@ -5,6 +5,7 @@
 <?php endif; ?>
 <form method="post" action="<?= htmlspecialchars($action) ?>" style="max-width: 28rem;">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+    <?php if (!empty($back)): ?><input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>"><?php endif; ?>
     <label>Name <input name="name" required maxlength="100" value="<?= htmlspecialchars($values['name'] ?? '') ?>"></label>
     <button type="submit" class="btn btn-primary">Save</button>
     <a class="btn" href="/tags">Cancel</a>

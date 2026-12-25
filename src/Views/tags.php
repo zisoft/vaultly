@@ -2,7 +2,7 @@
 <div style="display: flex; justify-content: space-between; align-items: center;">
     <h1>Tags</h1>
     <p>
-        <a class="btn" href="/tags/new">Create Tag</a>
+        <a class="btn" href="/tags/new?back=<?= urlencode('/tags' . ($qs = http_build_query(array_filter(['q' => $filters['q'] ?? '', 'unused_only' => !empty($filters['unused_only']) ? '1' : '', 'sort' => $filters['sort'] ?? ''])) ? '?' . $qs : '')) ?>">Create Tag</a>
         <a class="btn" href="/tags/merge">Merge Tags</a>
     </p>
 </div>
@@ -26,9 +26,10 @@
             <td><?= htmlspecialchars($t['name']) ?></td>
             <td><a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"><?= (int) $t['count'] ?></a></td>
             <td class="row-actions">
-                <a href="/tags/<?= (int) $t['id'] ?>/edit">Edit</a>
+                <a href="/tags/<?= (int) $t['id'] ?>/edit?back=<?= urlencode('/tags' . ($qs = http_build_query(array_filter(['q' => $filters['q'] ?? '', 'unused_only' => !empty($filters['unused_only']) ? '1' : '', 'sort' => $filters['sort'] ?? ''])) ? '?' . $qs : '')) ?>">Edit</a>
                 <form method="post" action="/tags/<?= (int) $t['id'] ?>/delete" class="inline confirm-delete">
                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                    <input type="hidden" name="back" value="<?= htmlspecialchars('/tags' . ($qs = http_build_query(array_filter(['q' => $filters['q'] ?? '', 'unused_only' => !empty($filters['unused_only']) ? '1' : '', 'sort' => $filters['sort'] ?? ''])) ? '?' . $qs : '')) ?>">
                     <button type="submit" class="btn-link">Remove</button>
                 </form>
             </td>
