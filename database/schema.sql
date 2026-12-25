@@ -26,8 +26,17 @@ CREATE TABLE IF NOT EXISTS bookmarks (
 
 CREATE TABLE IF NOT EXISTS tags (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    user_id INT UNSIGNED NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    UNIQUE KEY uq_user_name (user_id, name),
+    CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Migration: tags became user-owned (orphan global tags are dropped).
+ALTER TABLE tags ADD COLUMN IF NOT EXISTS user_id INT UNSIGNED NULL;
+DELETE FROM tags WHERE user_id IS NULL;
+ALTER TABLE tags MODIFY user_id INT UNSIGNED NOT NULL;
+ALTER TABLE tags ADD CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;
 
 CREATE TABLE IF NOT EXISTS bookmark_tags (
     bookmark_id INT UNSIGNED NOT NULL,

@@ -17,7 +17,8 @@ final class TagRepository
         $sql = 'SELECT t.id, t.name, COUNT(bt.bookmark_id) AS count
                 FROM tags t
                 LEFT JOIN bookmark_tags bt ON bt.tag_id = t.id
-                LEFT JOIN bookmarks b ON b.id = bt.bookmark_id AND b.user_id = :uid';
+                LEFT JOIN bookmarks b ON b.id = bt.bookmark_id AND b.user_id = :uid
+                WHERE t.user_id = :uid';
         $params = ['uid' => $userId];
         if (!empty($filters['q'])) {
             $sql .= ' AND t.name LIKE :q';
@@ -39,41 +40,42 @@ final class TagRepository
     }
 
     /** @return array{id:int, name:string}|null */
-    public static function findById(PDO $pdo, int $id): ?array
+    public static function findById(PDO $pdo, int $id, int $userId): ?array
     {
-        $stmt = $pdo->prepare('SELECT id, name FROM tags WHERE id = :id');
-        $stmt->execute(['id' => $id]);
+        $stmt = $pdo->prepare('SELECT id, name FROM tags WHERE id = :id AND user_id = :uid');
+        $stmt->execute(['id' => $id, 'uid' => $userId]);
         $row = $stmt->fetch();
         return $row === false ? null : $row;
     }
 
-    public static function findByName(PDO $pdo, string $name): ?array
+    public static function findByName(PDO $pdo, int $userId, string $name): ?array
     {
-        $stmt = $pdo->prepare('SELECT id, name FROM tags WHERE name = :name');
-        $stmt->execute(['name' => $name]);
+        $stmt = $pdo->prepare('SELECT id, name FROM tags WHERE user_id = :uid AND name = :name');
+        $stmt->execute(['uid' => $userId, 'name' => $name]);
         $row = $stmt->fetch();
         return $row === false ? null : $row;
     }
 
-    public static function create(PDO $pdo, string $name): int
+    public static function create(PDO $pdo, int $userId, string $name): int
     {
-        $pdo->prepare('INSERT INTO tags (name) VALUES (:name)')->execute(['name' => $name]);
+        $pdo->prepare('INSERT INTO tags (user_id, name) VALUES (:uid, :name)')->execute(['uid' => $userId, 'name' => $name]);
         return (int) $pdo->lastInsertId();
     }
 
-    public static function rename(PDO $pdo, int $id, string $name): void
+    public static function rename(PDO $pdo, int $id, int $userId, string $name): void
     {
-        $pdo->prepare('UPDATE tags SET name = :name WHERE id = :id')
-            ->execute(['name' => $name, 'id' => $id]);
+        $pdo->prepare('UPDATE tags SET name = :name WHERE id = :id AND user_id = :uid')
+            ->execute(['name' => $name, 'id' => $id, 'uid' => $userId]);
     }
 
-    public static function delete(PDO $pdo, int $id): void
+    public static function delete(PDO $pdo, int $id, int $userId): void
     {
-        $pdo->prepare('DELETE FROM tags WHERE id = :id')->execute(['id' => $id]);
+        $pdo->prepare('DELETE FROM tags WHERE id = :id AND user_id = :uid')
+            ->execute(['id' => $id, 'uid' => $userId]);
     }
 
     /** Move all associations from one tag to another, then delete the source. */
-    public static function merge(PDO $pdo, int $fromId, int $toId): void
+    public static function merge(PDO $pdo, int $fromId, int $toId, int $userId): void
     {
         $pdo->beginTransaction();
         try {
@@ -82,7 +84,7 @@ final class TagRepository
                  SELECT bookmark_id, :to FROM bookmark_tags WHERE tag_id = :from'
             )->execute(['to' => $toId, 'from' => $fromId]);
             $pdo->prepare('DELETE FROM bookmark_tags WHERE tag_id = :from')->execute(['from' => $fromId]);
-            $pdo->prepare('DELETE FROM tags WHERE id = :id')->execute(['id' => $fromId]);
+            $pdo->prepare('DELETE FROM tags WHERE id = :id AND user_id = :uid')->execute(['id' => $fromId, 'uid' => $userId]);
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();

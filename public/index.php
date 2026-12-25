@@ -925,7 +925,7 @@ if ($method === 'GET' && $path === '/tags/new') {
 }
 
 if ($method === 'POST' && $path === '/tags') {
-    requireUser();
+    $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $name = trim((string) ($_POST['name'] ?? ''));
     $showForm = static function (?string $error, int $status = 200) use ($pdo): void {
@@ -937,11 +937,11 @@ if ($method === 'POST' && $path === '/tags') {
     if (($error = validateTagName($name)) !== null) {
         $showForm($error, 400);
     }
-    if (TagRepository::findByName($pdo, $name) !== null) {
+    if (TagRepository::findByName($pdo, $user['id'], $name) !== null) {
         $showForm('A tag with this name already exists.', 409);
     }
     try {
-        TagRepository::create($pdo, $name);
+        TagRepository::create($pdo, $user['id'], $name);
     } catch (Throwable) {
         $showForm('A tag with this name already exists.', 409);
     }
@@ -949,8 +949,8 @@ if ($method === 'POST' && $path === '/tags') {
 }
 
 if ($method === 'GET' && preg_match('#^/tags/(\d+)/edit$#', $path, $m)) {
-    requireUser();
-    $tag = TagRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1]);
+    $user = requireUser();
+    $tag = TagRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1], $user['id']);
     if ($tag === null) {
         render('not_found.php', [], 404);
         exit;
@@ -960,9 +960,9 @@ if ($method === 'GET' && preg_match('#^/tags/(\d+)/edit$#', $path, $m)) {
 }
 
 if ($method === 'POST' && preg_match('#^/tags/(\d+)$#', $path, $m)) {
-    requireUser();
+    $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
-    $tag = TagRepository::findById($pdo, (int) $m[1]);
+    $tag = TagRepository::findById($pdo, (int) $m[1], $user['id']);
     if ($tag === null) {
         render('not_found.php', [], 404);
         exit;
@@ -977,18 +977,18 @@ if ($method === 'POST' && preg_match('#^/tags/(\d+)$#', $path, $m)) {
     if (($error = validateTagName($name)) !== null) {
         $showForm($error, 400);
     }
-    $existing = TagRepository::findByName($pdo, $name);
+    $existing = TagRepository::findByName($pdo, $user['id'], $name);
     if ($existing !== null && (int) $existing['id'] !== (int) $m[1]) {
         $showForm('A tag with this name already exists.', 409);
     }
-    TagRepository::rename($pdo, (int) $m[1], $name);
+    TagRepository::rename($pdo, (int) $m[1], $user['id'], $name);
     redirect('/tags');
 }
 
 if ($method === 'POST' && preg_match('#^/tags/(\d+)/delete$#', $path, $m)) {
-    requireUser();
+    $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
-    if (TagRepository::findById($pdo, (int) $m[1]) === null) {
+    if (TagRepository::findById($pdo, (int) $m[1], $user['id']) === null) {
         render('not_found.php', [], 404);
         exit;
     }
@@ -996,7 +996,7 @@ if ($method === 'POST' && preg_match('#^/tags/(\d+)/delete$#', $path, $m)) {
         render('forbidden.php', [], 403);
         exit;
     }
-    TagRepository::delete($pdo, (int) $m[1]);
+    TagRepository::delete($pdo, (int) $m[1], $user['id']);
     redirect('/tags');
 }
 
@@ -1023,10 +1023,10 @@ if ($method === 'POST' && $path === '/tags/merge') {
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
         $showForm('Invalid form. Please try again.', 403);
     }
-    if ($from === $to || TagRepository::findById($pdo, $from) === null || TagRepository::findById($pdo, $to) === null) {
+    if ($from === $to || TagRepository::findById($pdo, $from, $user['id']) === null || TagRepository::findById($pdo, $to, $user['id']) === null) {
         $showForm('Choose two different, existing tags.', 400);
     }
-    TagRepository::merge($pdo, $from, $to);
+    TagRepository::merge($pdo, $from, $to, $user['id']);
     redirect('/tags');
 }
 

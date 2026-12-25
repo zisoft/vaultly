@@ -93,7 +93,7 @@ final class BookmarkRepository
             }
             $pdo->prepare($sql)->execute($params);
             $id = (int) $pdo->lastInsertId();
-            self::syncTags($pdo, $id, $data['tags']);
+            self::syncTags($pdo, $userId, $id, $data['tags']);
             $pdo->commit();
             return $id;
         } catch (Throwable $e) {
@@ -116,7 +116,7 @@ final class BookmarkRepository
                 'description' => $data['description'], 'notes' => $data['notes'],
                 'is_read' => $data['is_read'] ? 1 : 0,
             ]);
-            self::syncTags($pdo, $id, $data['tags']);
+            self::syncTags($pdo, $userId, $id, $data['tags']);
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
@@ -234,7 +234,7 @@ final class BookmarkRepository
             'SELECT t.name, COUNT(*) AS count FROM tags t
              JOIN bookmark_tags bt ON bt.tag_id = t.id
              JOIN bookmarks b ON b.id = bt.bookmark_id
-             WHERE b.user_id = :uid GROUP BY t.id, t.name ORDER BY t.name'
+             WHERE b.user_id = :uid AND t.user_id = :uid GROUP BY t.id, t.name ORDER BY t.name'
         );
         $stmt->execute(['uid' => $userId]);
         return $stmt->fetchAll();
