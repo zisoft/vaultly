@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS tags (
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Migration: sort order for bundles.
+ALTER TABLE bundles ADD COLUMN IF NOT EXISTS sort VARCHAR(20) NOT NULL DEFAULT 'newest';
+
 -- Migration: archive flag for bookmarks.
 ALTER TABLE bookmarks ADD COLUMN IF NOT EXISTS is_archived TINYINT(1) NOT NULL DEFAULT 0;
 
@@ -94,6 +97,7 @@ CREATE TABLE IF NOT EXISTS bundles (
     tags_excluded TEXT NULL,
     is_read TINYINT(1) NULL,
     shared VARCHAR(20) NOT NULL DEFAULT 'all',
+    sort VARCHAR(20) NOT NULL DEFAULT 'newest',
     position INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_user_pos (user_id, position),

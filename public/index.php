@@ -767,6 +767,9 @@ function parseBundleInput(array $input): array
     if (!in_array($input['shared'] ?? 'all', ['all', 'shared', 'not_shared'], true)) {
         return [[], 'Invalid sharing state.'];
     }
+    if (!in_array($input['sort'] ?? 'newest', ['newest', 'oldest', 'title'], true)) {
+        return [[], 'Invalid sort order.'];
+    }
     $lists = [];
     foreach (['search_terms', 'tags_any', 'tags_required', 'tags_excluded'] as $field) {
         $list = BundleRepository::splitList((string) ($input[$field] ?? ''));
@@ -778,7 +781,7 @@ function parseBundleInput(array $input): array
     return [[
         'name' => $name, 'search_terms' => $lists['search_terms'], 'tags_any' => $lists['tags_any'],
         'tags_required' => $lists['tags_required'], 'tags_excluded' => $lists['tags_excluded'],
-        'is_read' => $isRead, 'shared' => $input['shared'] ?? 'all',
+        'is_read' => $isRead, 'shared' => $input['shared'] ?? 'all', 'sort' => $input['sort'] ?? 'newest',
     ], null];
 }
 
@@ -793,6 +796,7 @@ function bundleFormValues(?array $bundle, array $input = []): array
             'tags_excluded' => implode(', ', BundleRepository::splitList($bundle['tags_excluded'])),
             'is_read' => $bundle['is_read'] === null ? '' : (string) $bundle['is_read'],
             'shared' => $bundle['shared'],
+            'sort' => $bundle['sort'] ?? 'newest',
         ];
     }
     return [
@@ -803,6 +807,7 @@ function bundleFormValues(?array $bundle, array $input = []): array
         'tags_excluded' => (string) ($input['tags_excluded'] ?? ''),
         'is_read' => (string) ($input['is_read'] ?? ''),
         'shared' => (string) ($input['shared'] ?? 'all'),
+        'sort' => (string) ($input['sort'] ?? 'newest'),
     ];
 }
 
@@ -854,6 +859,9 @@ if ($method === 'GET' && $path === '/bundles/preview') {
     }
     if (in_array($_GET['shared'] ?? null, ['all', 'shared', 'not_shared'], true)) {
         $filters['shared'] = $_GET['shared'];
+    }
+    if (in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true)) {
+        $filters['sort'] = $_GET['sort'];
     }
     apiJson(200, [
         'count' => BookmarkRepository::countFor($pdo, $user['id'], $filters),

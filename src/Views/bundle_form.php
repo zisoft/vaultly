@@ -22,6 +22,13 @@
                 <option value="1" <?= ($values['is_read'] ?? '') === '1' ? 'selected' : '' ?>>Read only</option>
             </select>
         </label>
+        <label>Sort order
+            <select name="sort">
+                <option value="newest" <?= ($values['sort'] ?? 'newest') === 'newest' ? 'selected' : '' ?>>Newest first</option>
+                <option value="oldest" <?= ($values['sort'] ?? '') === 'oldest' ? 'selected' : '' ?>>Oldest first</option>
+                <option value="title" <?= ($values['sort'] ?? '') === 'title' ? 'selected' : '' ?>>Title A–Z</option>
+            </select>
+        </label>
         <label>Sharing state
             <select name="shared">
                 <option value="all" <?= ($values['shared'] ?? 'all') === 'all' ? 'selected' : '' ?>>All</option>

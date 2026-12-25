@@ -32,8 +32,8 @@ final class BundleRepository
         $stmt->execute(['uid' => $userId]);
         $position = (int) $stmt->fetchColumn();
         $pdo->prepare(
-            'INSERT INTO bundles (user_id, name, search_terms, tags_any, tags_required, tags_excluded, is_read, shared, position)
-             VALUES (:uid, :name, :terms, :any, :req, :exc, :is_read, :shared, :pos)'
+            'INSERT INTO bundles (user_id, name, search_terms, tags_any, tags_required, tags_excluded, is_read, shared, sort, position)
+             VALUES (:uid, :name, :terms, :any, :req, :exc, :is_read, :shared, :sort, :pos)'
         )->execute(self::params($userId, $data, $position));
         return (int) $pdo->lastInsertId();
     }
@@ -45,8 +45,8 @@ final class BundleRepository
         unset($params['pos']); // position is not changed by an edit
         $pdo->prepare(
             'UPDATE bundles SET name = :name, search_terms = :terms, tags_any = :any,
-             tags_required = :req, tags_excluded = :exc, is_read = :is_read, shared = :shared
-             WHERE id = :id AND user_id = :uid'
+             tags_required = :req, tags_excluded = :exc, is_read = :is_read, shared = :shared, sort = :sort
+             WHERE id = :id AND user_id = :uid
         )->execute([...$params, 'id' => $id]);
     }
 
@@ -86,7 +86,7 @@ final class BundleRepository
     /** Filters for BookmarkRepository::listFor() from a stored bundle row. */
     public static function filtersFrom(array $bundle): array
     {
-        $filters = ['sort' => 'newest'];
+        $filters = ['sort' => in_array($bundle['sort'] ?? null, ['newest', 'oldest', 'title'], true) ? $bundle['sort'] : 'newest'];
         if (($bundle['search_terms'] ?? '') !== '') {
             $filters['terms'] = self::splitList($bundle['search_terms']);
         }
@@ -124,7 +124,7 @@ final class BundleRepository
             'any' => implode(',', $data['tags_any']),
             'req' => implode(',', $data['tags_required']),
             'exc' => implode(',', $data['tags_excluded']),
-            'is_read' => $data['is_read'], 'shared' => $data['shared'], 'pos' => $position,
+            'is_read' => $data['is_read'], 'shared' => $data['shared'], 'sort' => $data['sort'] ?? 'newest', 'pos' => $position,
         ];
     }
 }
