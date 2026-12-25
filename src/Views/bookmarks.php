@@ -24,7 +24,7 @@
         </select>
         <button type="submit">Filter</button>
     </form>
-    <p><a href="/bookmarks/new">Add bookmark</a></p>
+    <p><a href="/bookmarks/new">Add bookmark</a> · <a href="/bookmarks/import">Import</a> · <a href="/bookmarks/export">Export</a></p>
     <?php if ($bookmarks === []): ?>
         <p>No bookmarks yet.</p>
     <?php endif; ?>

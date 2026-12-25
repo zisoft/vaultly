@@ -73,19 +73,24 @@ final class BookmarkRepository
         return $row;
     }
 
-    /** @param array<string,mixed> $data validated data */
-    public static function create(PDO $pdo, int $userId, array $data): int
+    /** @param array<string,mixed> $data validated data; $createdAtEpoch preserves an import date (UTC) */
+    public static function create(PDO $pdo, int $userId, array $data, ?int $createdAtEpoch = null): int
     {
         $pdo->beginTransaction();
         try {
-            $pdo->prepare(
-                'INSERT INTO bookmarks (user_id, url, title, description, notes, is_read)
-                 VALUES (:uid, :url, :title, :description, :notes, :is_read)'
-            )->execute([
+            $sql = 'INSERT INTO bookmarks (user_id, url, title, description, notes, is_read'
+                . ($createdAtEpoch !== null ? ', created_at' : '')
+                . ') VALUES (:uid, :url, :title, :description, :notes, :is_read'
+                . ($createdAtEpoch !== null ? ', :created_at' : '') . ')';
+            $params = [
                 'uid' => $userId, 'url' => $data['url'], 'title' => $data['title'],
                 'description' => $data['description'], 'notes' => $data['notes'],
                 'is_read' => $data['is_read'] ? 1 : 0,
-            ]);
+            ];
+            if ($createdAtEpoch !== null) {
+                $params['created_at'] = gmdate('Y-m-d H:i:s', $createdAtEpoch);
+            }
+            $pdo->prepare($sql)->execute($params);
             $id = (int) $pdo->lastInsertId();
             self::syncTags($pdo, $id, $data['tags']);
             $pdo->commit();

@@ -31,6 +31,7 @@ from outside via a REST API.
 - [ ] Users only ever see and modify their own bookmarks.
 - [ ] Duplicate URLs are blocked per user (same URL twice for one user is
       rejected).
+- [ ] Export/import of bookmarks in netscape HTML format.
 
 ## Should (later)
 

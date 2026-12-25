@@ -18,6 +18,8 @@ spl_autoload_register(static function (string $class): void {
 use Vaultly\Auth;
 use Vaultly\BookmarkRepository;
 use Vaultly\Config;
+use Vaultly\NetscapeExport;
+use Vaultly\NetscapeImport;
 use Vaultly\Database;
 use Vaultly\UserRepository;
 
@@ -371,6 +373,51 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) 
     }
     BookmarkRepository::delete($pdo, (int) $m[1], $user['id']);
     redirect('/bookmarks');
+}
+
+// --- Import / export (Netscape HTML) ---
+
+if ($method === 'GET' && $path === '/bookmarks/export') {
+    $user = requireUser();
+    $bookmarks = BookmarkRepository::listFor(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], []);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Content-Disposition: attachment; filename="vaultly-bookmarks.html"');
+    echo NetscapeExport::render($bookmarks);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/bookmarks/import') {
+    requireUser();
+    render('import_form.php', ['error' => null, 'csrf' => Auth::csrfToken()]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/bookmarks/import') {
+    $user = requireUser();
+    $showForm = static function (?string $error, int $status = 200): void {
+        render('import_form.php', ['error' => $error, 'csrf' => Auth::csrfToken()], $status);
+        exit;
+    };
+    if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
+        $showForm('Invalid form. Please try again.', 403);
+    }
+    $file = $_FILES['file'] ?? null;
+    if ($file === null || !is_uploaded_file($file['tmp_name'] ?? '')) {
+        $showForm('Please choose a file to import.', 400);
+    }
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $showForm('Upload failed. Please try again.', 400);
+    }
+    if (($file['size'] ?? 0) > 5 * 1024 * 1024) {
+        $showForm('File too large (max 5 MB).', 400);
+    }
+    $entries = NetscapeImport::parse((string) file_get_contents($file['tmp_name']));
+    if ($entries === []) {
+        $showForm('No bookmarks found in this file.', 400);
+    }
+    $result = NetscapeImport::import(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $entries);
+    render('import_result.php', $result);
+    exit;
 }
 
 if (str_starts_with($path, '/api/')) {
