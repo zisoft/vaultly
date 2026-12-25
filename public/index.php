@@ -343,7 +343,6 @@ if ($method === 'GET' && $path === '/bookmarks') {
         'filters' => $displayFilters,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
         'page' => $page, 'pages' => $pages,
-        'config_open' => isset($_GET['config']),
     ]);
     exit;
 }

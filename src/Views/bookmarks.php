@@ -2,6 +2,7 @@
 <div class="bookmarks-layout">
     <section>
         <h1 class="page-title">Bookmarks</h1>
+        <div class="search-area">
         <form method="get" action="/bookmarks" class="search-row">
             <input type="search" name="q" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
             <?php if (!empty($filters['tags'])): ?>
@@ -9,13 +10,12 @@
                     <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
                 <?php endforeach; ?>
             <?php endif; ?>
-            <button type="button" class="btn" id="config-toggle" title="Search settings" aria-expanded="<?= $config_open ? 'true' : 'false' ?>">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="white"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="white"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="white"/></svg>
+            <button type="button" class="btn" id="config-toggle" title="Search settings" aria-expanded="false" aria-haspopup="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="white"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="white"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="white"/></svg>
             </button>
             <button type="submit" class="btn">Search</button>
         </form>
-        <form method="get" action="/bookmarks" id="config-panel" class="config-panel" <?= $config_open ? '' : 'hidden' ?>>
-            <input type="hidden" name="config" value="1">
+        <form method="get" action="/bookmarks" id="config-panel" class="config-panel" hidden>
             <input type="hidden" name="q" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
             <?php foreach ($filters['tags'] ?? [] as $tag): ?>
                 <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
@@ -40,6 +40,7 @@
             <label class="checkbox"><input type="checkbox" name="save_default" value="1"> Save as default</label>
             <button type="submit" class="btn btn-primary">Apply</button>
         </form>
+        </div><!-- /.search-area -->
         <?php if ($bookmarks === []): ?>
             <p>No bookmarks found.</p>
         <?php endif; ?>
@@ -101,10 +102,18 @@
     </aside>
 </div>
 <script>
-document.getElementById('config-toggle').addEventListener('click', function () {
+(function () {
+    var toggle = document.getElementById('config-toggle');
     var panel = document.getElementById('config-panel');
-    panel.hidden = !panel.hidden;
-    this.setAttribute('aria-expanded', String(!panel.hidden));
-});
+    function close() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
+    toggle.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    document.addEventListener('click', function (e) {
+        if (!panel.hidden && !e.target.closest('.search-area')) close();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
 </script>
 <?php require __DIR__ . '/layout_close.php'; ?>
