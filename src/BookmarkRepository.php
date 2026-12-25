@@ -234,9 +234,9 @@ final class BookmarkRepository
             'SELECT t.name, COUNT(*) AS count FROM tags t
              JOIN bookmark_tags bt ON bt.tag_id = t.id
              JOIN bookmarks b ON b.id = bt.bookmark_id
-             WHERE b.user_id = :uid AND t.user_id = :uid GROUP BY t.id, t.name ORDER BY t.name'
+             WHERE b.user_id = :uid_b AND t.user_id = :uid_t GROUP BY t.id, t.name ORDER BY t.name'
         );
-        $stmt->execute(['uid' => $userId]);
+        $stmt->execute(['uid_b' => $userId, 'uid_t' => $userId]);
         return $stmt->fetchAll();
     }
 
