@@ -15,7 +15,7 @@
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
         <label>Username <input name="username" autocomplete="username" required autofocus></label>
         <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
-        <button type="submit">Sign in</button>
+        <button type="submit" class="btn btn-primary">Sign in</button>
     </form>
 </main>
 </body>

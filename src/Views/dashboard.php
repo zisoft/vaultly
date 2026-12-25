@@ -1,32 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <title>Vaultly</title>
-    <link rel="stylesheet" href="/assets/style.css">
-</head>
-<body>
-<header>
-    <span>Signed in as <strong><?= htmlspecialchars($user['username']) ?></strong> (<?= htmlspecialchars($user['role']) ?>)</span>
-    <form method="post" action="/logout">
-        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
-        <button type="submit">Sign out</button>
-    </form>
-</header>
-<main>
-    <h1>Vaultly</h1>
-    <p><?= (int) $counts['total'] ?> bookmarks, <?= (int) $counts['unread'] ?> unread.</p>
-    <nav>
-        <ul>
-            <li><a href="/bookmarks">Your bookmarks</a></li>
-            <li><a href="/bookmarks/import">Import bookmarks</a></li>
-            <li><a href="/bookmarks/export">Export bookmarks</a></li>
-            <li><a href="/tokens">API tokens</a></li>
-            <?php if ($user['role'] === 'admin'): ?>
-                <li><a href="/users">Manage users</a></li>
-            <?php endif; ?>
-        </ul>
-    </nav>
-</main>
-</body>
-</html>
+<?php require __DIR__ . '/layout_open.php'; ?>
+<h1>Welcome, <?= htmlspecialchars($user['username']) ?></h1>
+<p><?= (int) $counts['total'] ?> bookmarks, <?= (int) $counts['unread'] ?> unread.</p>
+<p>
+    <a class="btn btn-primary" href="/bookmarks/new">Add bookmark</a>
+    <a class="btn" href="/bookmarks">Browse bookmarks</a>
+    <a class="btn" href="/bookmarks/import">Import</a>
+    <a class="btn" href="/bookmarks/export">Export</a>
+    <a class="btn" href="/tokens">API tokens</a>
+    <?php if ($user['role'] === 'admin'): ?>
+        <a class="btn" href="/users">Manage users</a>
+    <?php endif; ?>
+</p>
+<?php require __DIR__ . '/layout_close.php'; ?>

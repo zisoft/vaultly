@@ -130,23 +130,16 @@ final class BookmarkRepository
             ->execute(['id' => $id, 'uid' => $userId]);
     }
 
-    /**
-     * @param array{tag?:string, is_read?:int, q?:string} $filters
-     * @return array<int, array<string,mixed>> rows with 'tags' (string[])
-     */
-    public static function listFor(PDO $pdo, int $userId, array $filters): array
+    /** @param array{tags?:string[], is_read?:int, q?:string, sort?:string} $filters */
+    private static function whereClause(array $filters, array &$params): string
     {
-        $sql = 'SELECT b.*, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR \'|\') AS tag_list
-                FROM bookmarks b
-                LEFT JOIN bookmark_tags bt ON bt.bookmark_id = b.id
-                LEFT JOIN tags t ON t.id = bt.tag_id
-                WHERE b.user_id = :uid';
-        $params = ['uid' => $userId];
-        if (!empty($filters['tag'])) {
+        $sql = 'b.user_id = :uid';
+        $params = ['uid' => $filters['_uid'] ?? 0];
+        foreach (($filters['tags'] ?? []) as $i => $tag) {
             $sql .= ' AND EXISTS (SELECT 1 FROM bookmark_tags bt2
                         JOIN tags t2 ON t2.id = bt2.tag_id
-                        WHERE bt2.bookmark_id = b.id AND t2.name = :tag)';
-            $params['tag'] = $filters['tag'];
+                        WHERE bt2.bookmark_id = b.id AND t2.name = :tag' . $i . ')';
+            $params['tag' . $i] = $tag;
         }
         if (isset($filters['is_read'])) {
             $sql .= ' AND b.is_read = :is_read';
@@ -158,9 +151,49 @@ final class BookmarkRepository
                    OR b.url LIKE :q3 ESCAPE '!')";
             $params['q1'] = $params['q2'] = $params['q3'] = $like;
         }
-        $sql .= ' GROUP BY b.id ORDER BY b.created_at DESC, b.id DESC';
+        return $sql;
+    }
+
+    /** @param array{tags?:string[], is_read?:int, q?:string, sort?:string} $filters */
+    public static function countFor(PDO $pdo, int $userId, array $filters): int
+    {
+        $params = [];
+        $sql = 'SELECT COUNT(*) FROM bookmarks b WHERE ' . self::whereClause([...$filters, '_uid' => $userId], $params);
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param array{tags?:string[], is_read?:int, q?:string, sort?:string} $filters
+     * @return array<int, array<string,mixed>> rows with 'tags' (string[])
+     */
+    public static function listFor(PDO $pdo, int $userId, array $filters, ?int $limit = null, ?int $offset = null): array
+    {
+        $params = [];
+        $sql = 'SELECT b.*, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR \'|\') AS tag_list
+                FROM bookmarks b
+                LEFT JOIN bookmark_tags bt ON bt.bookmark_id = b.id
+                LEFT JOIN tags t ON t.id = bt.tag_id
+                WHERE ' . self::whereClause([...$filters, '_uid' => $userId], $params);
+        $order = match ($filters['sort'] ?? 'newest') {
+            'oldest' => 'b.created_at ASC, b.id ASC',
+            'title' => 'b.title ASC, b.id ASC',
+            default => 'b.created_at DESC, b.id DESC',
+        };
+        $sql .= ' GROUP BY b.id ORDER BY ' . $order;
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+        }
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset ?? 0, PDO::PARAM_INT);
+        }
+        $stmt->execute();
         $rows = $stmt->fetchAll();
         foreach ($rows as &$row) {
             $row['tags'] = $row['tag_list'] === null ? [] : explode('|', $row['tag_list']);

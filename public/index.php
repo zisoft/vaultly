@@ -37,6 +37,9 @@ function render(string $view, array $vars = [], int $status = 200): void
 {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        $vars += ['user' => Auth::currentUser(), 'csrf' => Auth::csrfToken()];
+    }
     extract($vars, EXTR_SKIP);
     require __DIR__ . '/../src/Views/' . $view;
 }
@@ -284,24 +287,39 @@ function bookmarkFromRow(array $row): array
 
 if ($method === 'GET' && $path === '/bookmarks') {
     $user = requireUser();
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $filters = [];
-    if (trim((string) ($_GET['q'] ?? '')) !== '') {
-        $filters['q'] = trim((string) $_GET['q']);
+    $q = trim((string) ($_GET['q'] ?? ''));
+    // #tag tokens in the search box become tag filters; the rest stays text search.
+    if (preg_match_all('/#([\p{L}\p{N}_-]+)/u', $q, $m)) {
+        $filters['tags'] = $m[1];
+        $q = trim((string) preg_replace('/#\S+/', '', $q));
     }
     if (trim((string) ($_GET['tag'] ?? '')) !== '') {
-        $filters['tag'] = trim((string) $_GET['tag']);
+        $filters['tags'][] = trim((string) $_GET['tag']);
+    }
+    if ($q !== '') {
+        $filters['q'] = $q;
     }
     if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
         $filters['is_read'] = (int) $_GET['is_read'];
     }
+    $filters['sort'] = in_array($_GET['sort'] ?? null, ['newest', 'oldest', 'title'], true) ? $_GET['sort'] : 'newest';
+    $perPage = 25;
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $total = BookmarkRepository::countFor($pdo, $user['id'], $filters);
+    $pages = max(1, (int) ceil($total / $perPage));
+    $page = min($page, $pages);
     $displayFilters = [
-        'q' => $filters['q'] ?? '', 'tag' => $filters['tag'] ?? '',
+        'q' => $filters['q'] ?? '', 'tags' => $filters['tags'] ?? [],
         'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
+        'sort' => $filters['sort'], 'page' => $page,
     ];
     render('bookmarks.php', [
-        'bookmarks' => BookmarkRepository::listFor(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $filters),
+        'bookmarks' => BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage),
         'filters' => $displayFilters,
-        'csrf' => Auth::csrfToken(),
+        'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
+        'page' => $page, 'pages' => $pages,
     ]);
     exit;
 }
@@ -556,7 +574,7 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
             $filters['q'] = trim((string) $_GET['q']);
         }
         if (trim((string) ($_GET['tag'] ?? '')) !== '') {
-            $filters['tag'] = trim((string) $_GET['tag']);
+            $filters['tags'] = [trim((string) $_GET['tag'])];
         }
         if (in_array($_GET['is_read'] ?? null, ['0', '1'], true)) {
             $filters['is_read'] = (int) $_GET['is_read'];
