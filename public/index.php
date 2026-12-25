@@ -406,7 +406,7 @@ if ($method === 'GET' && preg_match('#^/favicons/(\d+)/([a-f0-9]{32}\.(?:ico|png
 /** Only internal list pages may be a post-action redirect target. */
 function safeBack(?string $back): string
 {
-    return is_string($back) && preg_match('#^/(bookmarks|bundles/\d+)(\?[^#]*)?$#', $back) === 1 ? $back : '/bookmarks';
+    return is_string($back) && preg_match('~^/(?:bookmarks|bundles/\d+)(?:\?.*)?$~', $back) === 1 ? $back : '/bookmarks';
 }
 
 if ($method === 'GET' && $path === '/bookmarks/metadata') {
