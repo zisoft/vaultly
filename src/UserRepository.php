@@ -29,7 +29,7 @@ final class UserRepository
     public static function findById(PDO $pdo, int $id): ?array
     {
         $stmt = $pdo->prepare(
-            'SELECT id, username, role, is_active FROM users WHERE id = :id'
+            'SELECT id, username, password_hash, role, is_active FROM users WHERE id = :id'
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
