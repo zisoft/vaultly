@@ -129,9 +129,7 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .bundle-links a.active { font-weight: 700; }
 .tag-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .tag-list li { margin: 0; }
-.tag-list li.tag-group { flex-basis: 100%; }
-.tag-list li.tag-group { font-size: 1rem; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: .25rem; margin-top: 1rem; }
-.tag-list li.tag-group:first-child { margin-top: 0; }
+.tag-list li.tag-spacer { flex-basis: 100%; height: .6rem; }
 .tag-count { color: var(--muted); font-size: .85rem; }
 .tag-list a.active { font-weight: 700; }
 .tag-cloud { line-height: 1.9; }
