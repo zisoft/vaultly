@@ -16,6 +16,9 @@
 <main>
     <h1>Your bookmarks</h1>
     <p>Coming soon — authentication is working.</p>
+    <?php if ($user['role'] === 'admin'): ?>
+        <p><a href="/users">Manage users</a></p>
+    <?php endif; ?>
 </main>
 </body>
 </html>

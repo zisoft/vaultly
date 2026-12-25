@@ -17,6 +17,38 @@ final class UserRepository
         return $row === false ? null : $row;
     }
 
+    /** @return array<int, array{id:int, username:string, role:string, is_active:int, created_at:string}> */
+    public static function all(PDO $pdo): array
+    {
+        return $pdo->query(
+            'SELECT id, username, role, is_active, created_at FROM users ORDER BY id'
+        )->fetchAll();
+    }
+
+    /** @return array{id:int, username:string, role:string, is_active:int}|null */
+    public static function findById(PDO $pdo, int $id): ?array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT id, username, role, is_active FROM users WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public static function setActive(PDO $pdo, int $id, bool $active): void
+    {
+        $pdo->prepare('UPDATE users SET is_active = :active WHERE id = :id')
+            ->execute(['active' => $active ? 1 : 0, 'id' => $id]);
+    }
+
+    public static function countActiveAdmins(PDO $pdo): int
+    {
+        return (int) $pdo->query(
+            "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1"
+        )->fetchColumn();
+    }
+
     /** @return int new user id */
     public static function create(PDO $pdo, string $username, string $password, string $role): int
     {
