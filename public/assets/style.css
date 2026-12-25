@@ -60,6 +60,9 @@ a:hover { text-decoration: underline; }
 .btn-danger { color: var(--muted); border: none; background: none; padding: 0; cursor: pointer; font: inherit; }
 .btn-danger:hover { color: var(--primary); text-decoration: underline; }
 form { display: grid; gap: 1rem; }
+form.settings-form { gap: .35rem; }
+form.settings-form h2 { margin: 1rem 0 .25rem; }
+form.settings-form p { margin: .1rem 0 .4rem; }
 label { display: grid; gap: .3rem; font-weight: 500; }
 input, select, textarea { padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: var(--bg); color: var(--text); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }

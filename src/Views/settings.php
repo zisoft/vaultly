@@ -3,7 +3,7 @@
 <h2>Profile</h2>
 <p><a href="/settings/password">Change password</a></p>
 
-<form method="post" action="/settings" style="max-width: 32rem;">
+<form method="post" action="/settings" class="settings-form" style="max-width: 32rem;">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
     <h2>Theme</h2>
     <label><select name="theme">
