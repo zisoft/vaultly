@@ -36,14 +36,6 @@ CREATE TABLE IF NOT EXISTS tags (
 -- Migration: archive flag for bookmarks.
 ALTER TABLE bookmarks ADD COLUMN IF NOT EXISTS is_archived TINYINT(1) NOT NULL DEFAULT 0;
 
--- Migration: tags became user-owned (orphan global tags are dropped).
-ALTER TABLE tags ADD COLUMN IF NOT EXISTS user_id INT UNSIGNED NULL;
-DELETE FROM tags WHERE user_id IS NULL;
-ALTER TABLE tags MODIFY user_id INT UNSIGNED NOT NULL;
-ALTER TABLE tags DROP INDEX IF EXISTS name;
-ALTER TABLE tags ADD CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;
-ALTER TABLE tags ADD UNIQUE KEY uq_user_name (user_id, name);
-
 CREATE TABLE IF NOT EXISTS bookmark_tags (
     bookmark_id INT UNSIGNED NOT NULL,
     tag_id INT UNSIGNED NOT NULL,
