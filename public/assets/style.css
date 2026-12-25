@@ -1,6 +1,7 @@
+html { font-size: 15px; }
 :root {
-    --primary: #4f46e5;
-    --primary-dark: #4338ca;
+    --primary: #4338ca;
+    --primary-dark: #3730a3;
     --teal: #0d9488;
     --text: #1f2937;
     --muted: #6b7280;
@@ -26,10 +27,10 @@ a:hover { text-decoration: underline; }
 /* Buttons & forms */
 .btn { display: inline-block; padding: .55rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); cursor: pointer; font-size: .95rem; }
 .btn:hover { text-decoration: none; background: #f9fafb; }
-.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 .btn-primary:hover { background: var(--primary-dark); }
-.btn-danger { color: var(--danger); border-color: transparent; background: none; padding: .25rem .5rem; cursor: pointer; }
-.btn-danger:hover { background: #fef2f2; }
+.btn-danger { color: var(--danger); border: none; background: none; padding: 0; cursor: pointer; font: inherit; }
+.btn-danger:hover { text-decoration: underline; }
 form { display: grid; gap: 1rem; }
 label { display: grid; gap: .3rem; font-weight: 500; }
 input, select, textarea { padding: .55rem .7rem; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
@@ -52,10 +53,10 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .entry { border-bottom: 1px solid var(--border); padding: 1rem 0; }
 .entry-head { display: flex; align-items: center; gap: .5rem; }
 .entry-head img.favicon { width: 16px; height: 16px; flex-shrink: 0; }
-.entry-title { font-weight: 600; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-title { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-desc { color: var(--text); margin: .25rem 0 .35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-tags a { color: var(--teal); font-weight: 500; }
-.entry-foot { color: var(--muted); font-size: .9rem; display: flex; gap: .6rem; align-items: center; }
+.entry-foot { color: var(--muted); font-size: .9rem; }
 .entry-foot a { color: var(--muted); }
 .entry-foot a:hover { color: var(--primary); }
 .read-mark { color: var(--teal); }
