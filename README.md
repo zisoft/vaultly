@@ -118,6 +118,31 @@ Create a token in Settings → API tokens (shown exactly once), then:
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/bookmarks
 ```
 
+**Create a bookmark** (`POST /api/v1/bookmarks`, JSON body — only `url` is
+required):
+
+```sh
+curl -X POST http://localhost:8080/api/v1/bookmarks \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/article",
+    "title": "An interesting article",
+    "description": "Optional summary",
+    "notes": "Optional private notes",
+    "tags": ["reading", "tech"],
+    "is_read": false,
+    "shared": false
+  }'
+```
+
+`tags` accepts an array or a comma-separated string. `shared: true` creates a
+public share link (if sharing is enabled). Responses: `201` with the created
+bookmark, `409` if the URL is already saved, `400` for invalid input.
+
+**Update a bookmark** (`PATCH /api/v1/bookmarks/{id}`) accepts the same fields
+as a partial update — only the fields you send are changed.
+
 Endpoints: `GET/POST /api/v1/bookmarks`, `GET/PATCH/DELETE
 /api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`.
 Query filters: `?tag=`, `?q=`, `?is_read=0|1`, `?shared=`, `?sort=`,
