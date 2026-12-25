@@ -9,8 +9,8 @@
                 <div class="entry-head">
                     <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>" target="_blank" rel="noopener"><?= htmlspecialchars($b['title']) ?></a>
                 </div>
-                <?php if ($b['description'] !== ''): ?>
-                    <p class="entry-desc"><?= htmlspecialchars($b['description']) ?></p>
+                <?php if ((string) $b['description'] !== ''): ?>
+                    <p class="entry-desc"><?= htmlspecialchars((string) $b['description']) ?></p>
                 <?php endif; ?>
                 <?php if ($b['tags'] !== []): ?>
                     <p class="entry-tags"><?= htmlspecialchars(implode(' ', array_map(static fn(string $t): string => '#' . $t, $b['tags']))) ?></p>
