@@ -98,6 +98,20 @@
     <button type="submit" class="btn btn-primary">Save</button>
 </form>
 
+<h2 id="import-export">Import</h2>
+<p>Import bookmarks and tags in the Netscape HTML format. New bookmarks are added and duplicates are skipped.</p>
+<form method="post" action="/bookmarks/import" enctype="multipart/form-data" style="max-width: 32rem;">
+    <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+    <label class="checkbox"><input type="checkbox" name="import_public" value="1"> Import public bookmarks as shared</label>
+    <p><small>When importing from a service that marks bookmarks as public or private (using the <code>PRIVATE</code> attribute), this option imports all bookmarks marked as not private as shared bookmarks. Otherwise, all bookmarks are imported as private.</small></p>
+    <label class="inline">File <input type="file" name="file" accept=".html,.htm" required></label>
+    <button type="submit" class="btn btn-primary">Upload</button>
+</form>
+
+<h2>Export</h2>
+<p>Export all bookmarks in Netscape HTML format.</p>
+<p><a class="btn btn-primary" href="/bookmarks/export">Download (.html)</a></p>
+
 <div style="display: flex; justify-content: space-between; align-items: center;">
     <h2>API tokens</h2>
     <a class="btn" href="/tokens/new">New token</a>

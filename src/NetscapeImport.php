@@ -29,7 +29,7 @@ final class NetscapeImport
     }
 
     /** @return array{imported:int, skipped:int} */
-    public static function import(PDO $pdo, int $userId, array $entries, array $autoTagRules = []): array
+    public static function import(PDO $pdo, int $userId, array $entries, array $autoTagRules = [], bool $sharePublic = false): array
     {
         $imported = 0;
         $skipped = 0;
@@ -45,7 +45,10 @@ final class NetscapeImport
                 $skipped++;
                 continue;
             }
-            BookmarkRepository::create($pdo, $userId, $data, $entry['date'], $autoTagRules);
+            $id = BookmarkRepository::create($pdo, $userId, $data, $entry['date'], $autoTagRules);
+            if ($sharePublic && ($entry['is_public'] ?? false)) {
+                ShareRepository::create($pdo, $id);
+            }
             $imported++;
         }
         return ['imported' => $imported, 'skipped' => $skipped];
@@ -67,6 +70,7 @@ final class NetscapeImport
                     'folders' => self::ancestorFolders($child),
                     // Linkding writes TOREAD: 1 = to-read (unread), 0 = read; absent = unread (default).
                     'is_read' => $child->getAttribute('toread') === '0',
+                    'is_public' => $child->hasAttribute('private') && $child->getAttribute('private') === '0',
                     'tags' => array_values(array_filter(array_map('trim', explode(',', $child->getAttribute('tags'))))),
                 ];
             } elseif ($child->nodeName === 'dd' && $entries !== []) {

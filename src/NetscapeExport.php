@@ -20,7 +20,7 @@ final class NetscapeExport
         foreach ($bookmarks as $b) {
             $title = $b['title'] !== '' ? $b['title'] : $b['url'];
             $line = '    <DT><A HREF="' . htmlspecialchars($b['url'], ENT_QUOTES)
-                . '" ADD_DATE="' . (strtotime($b['created_at']) ?: 0) . '" TOREAD="' . ((int) $b['is_read'] ? 0 : 1) . '"';
+                . '" ADD_DATE="' . (strtotime($b['created_at']) ?: 0) . '" TOREAD="' . ((int) $b['is_read'] ? 0 : 1) . '" PRIVATE="' . (!empty($b['shared']) ? '0' : '1') . '"';
             if ($b['tags'] !== []) {
                 $line .= ' TAGS="' . htmlspecialchars(implode(',', $b['tags']), ENT_QUOTES) . '"';
             }

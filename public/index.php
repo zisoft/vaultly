@@ -691,7 +691,13 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/archive$#', $path, $m))
 
 if ($method === 'GET' && $path === '/bookmarks/export') {
     $user = requireUser();
-    $bookmarks = BookmarkRepository::listFor(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], []);
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $bookmarks = BookmarkRepository::listFor($pdo, $user['id'], []);
+    $sharedIds = $pdo->query('SELECT DISTINCT sl.bookmark_id FROM share_links sl JOIN bookmarks b ON b.id = sl.bookmark_id WHERE sl.revoked_at IS NULL AND b.user_id = ' . (int) $user['id'])->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($bookmarks as &$b) {
+        $b['shared'] = in_array($b['id'], $sharedIds, true);
+    }
+    unset($b);
     header('Content-Type: text/html; charset=utf-8');
     header('Content-Disposition: attachment; filename="vaultly-bookmarks.html"');
     echo NetscapeExport::render($bookmarks);
@@ -727,7 +733,9 @@ if ($method === 'POST' && $path === '/bookmarks/import') {
     if ($entries === []) {
         $showForm('No bookmarks found in this file.', 400);
     }
-    $result = NetscapeImport::import(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $entries, AutoTagging::parse(UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['auto_tagging']));
+    $prefs = UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id']);
+    $sharePublic = ($_POST['import_public'] ?? '') === '1' && $prefs['enable_sharing'] && $prefs['enable_public_sharing'];
+    $result = NetscapeImport::import(Database::pdo(Config::load(dirname(__DIR__))), $user['id'], $entries, AutoTagging::parse($prefs['auto_tagging']), $sharePublic);
     render('import_result.php', $result);
     exit;
 }

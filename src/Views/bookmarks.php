@@ -167,7 +167,6 @@
                        class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>"><?= htmlspecialchars($t['name']) ?></a></li>
             <?php endforeach; ?>
         </ul>
-        <p><a href="/bookmarks/import">Import</a> · <a href="/bookmarks/export">Export</a></p>
     </aside>
 </div>
 <script>
