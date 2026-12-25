@@ -16,18 +16,15 @@ use PDO;
  */
 final class NetscapeImport
 {
-    /** @return array<int, array{url:string, title:string, date:int|null, folders:string[]}> */
+    /** @return array<int, array{url:string, title:string, description:?string, date:int|null, folders:string[], tags:string[]}> */
     public static function parse(string $html): array
     {
         $doc = new DOMDocument();
         // No network access, no entity expansion: plain text parsing only.
         $doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-        $root = $doc->getElementsByTagName('dl')->item(0);
-        if (!$root instanceof DOMElement) {
-            return [];
-        }
         $entries = [];
-        self::parseDl($root, [], $entries);
+        self::walk($doc, $entries);
+        return $entries;
         return $entries;
     }
 
@@ -39,8 +36,9 @@ final class NetscapeImport
         foreach ($entries as $entry) {
             [$data, $error] = BookmarkRepository::validate([
                 'url' => $entry['url'],
-                'title' => $entry['title'],
-                'tags' => implode(', ', $entry['folders']),
+                'title' => mb_substr($entry['title'], 0, 255), // imports truncate instead of failing
+                'description' => $entry['description'],
+                'tags' => array_values(array_unique([...$entry['tags'], ...$entry['folders']])),
             ]);
             if ($error !== null || BookmarkRepository::findByUrl($pdo, $userId, $data['url']) !== null) {
                 $skipped++;
@@ -52,51 +50,45 @@ final class NetscapeImport
         return ['imported' => $imported, 'skipped' => $skipped];
     }
 
-    /** @param array<int, array{url:string, title:string, date:int|null, folders:string[]}> $entries */
-    private static function parseDl(DOMElement $dl, array $folders, array &$entries): void
+    /** Depth-first, document-order walk: collects every <A> wherever libxml nested it. */
+    private static function walk(DOMNode $node, array &$entries): void
     {
-        $pendingFolder = null;
-        foreach ($dl->childNodes as $child) {
+        foreach ($node->childNodes as $child) {
             if (!$child instanceof DOMElement) {
                 continue;
             }
-            if ($child->nodeName === 'dt') {
-                $link = self::firstChildElement($child, 'a');
-                $heading = self::firstChildElement($child, 'h3');
-                if ($link !== null) {
-                    $entries[] = [
-                        'url' => $link->getAttribute('href'), // DOM lowercases attribute names
-                        'title' => trim($link->textContent),
-                        'date' => self::epoch($link->getAttribute('add_date')),
-                        'folders' => $folders,
-                    ];
-                    $pendingFolder = null;
-                } elseif ($heading !== null) {
-                    // Chrome nests the folder's DL inside the DT; Firefox puts
-                    // it as the next sibling. Handle both.
-                    $nested = self::firstChildElement($child, 'dl');
-                    if ($nested !== null) {
-                        self::parseDl($nested, [...$folders, trim($heading->textContent)], $entries);
-                        $pendingFolder = null;
-                    } else {
-                        $pendingFolder = trim($heading->textContent);
-                    }
-                }
-            } elseif ($child->nodeName === 'dl') {
-                self::parseDl($child, $pendingFolder !== null ? [...$folders, $pendingFolder] : $folders, $entries);
-                $pendingFolder = null;
+            if ($child->nodeName === 'a' && $child->getAttribute('href') !== '') {
+                $entries[] = [
+                    'url' => $child->getAttribute('href'),
+                    'title' => trim($child->textContent),
+                    'description' => null,
+                    'date' => self::epoch($child->getAttribute('add_date')),
+                    'folders' => self::ancestorFolders($child),
+                    'tags' => array_values(array_filter(array_map('trim', explode(',', $child->getAttribute('tags'))))),
+                ];
+            } elseif ($child->nodeName === 'dd' && $entries !== []) {
+                // <DD> follows its <DT> in document order: the description of the last link.
+                $entries[array_key_last($entries)]['description'] = trim($child->textContent);
             }
+            self::walk($child, $entries);
         }
     }
 
-    private static function firstChildElement(DOMNode $node, string $name): ?DOMElement
+    /** @return string[] folder names from ancestor DT>H3 elements, outermost first */
+    private static function ancestorFolders(DOMElement $link): array
     {
-        foreach ($node->childNodes as $child) {
-            if ($child instanceof DOMElement && $child->nodeName === $name) {
-                return $child;
+        $folders = [];
+        for ($node = $link->parentNode; $node instanceof DOMElement; $node = $node->parentNode) {
+            if ($node->nodeName !== 'dt') {
+                continue;
+            }
+            foreach ($node->childNodes as $child) {
+                if ($child instanceof DOMElement && $child->nodeName === 'h3') {
+                    array_unshift($folders, trim($child->textContent));
+                }
             }
         }
-        return null;
+        return $folders;
     }
 
     private static function epoch(string $value): ?int

@@ -19,9 +19,16 @@ final class NetscapeExport
         ];
         foreach ($bookmarks as $b) {
             $title = $b['title'] !== '' ? $b['title'] : $b['url'];
-            $lines[] = '    <DT><A HREF="' . htmlspecialchars($b['url'], ENT_QUOTES)
-                . '" ADD_DATE="' . (strtotime($b['created_at']) ?: 0) . '">'
-                . htmlspecialchars($title) . '</A>';
+            $line = '    <DT><A HREF="' . htmlspecialchars($b['url'], ENT_QUOTES)
+                . '" ADD_DATE="' . (strtotime($b['created_at']) ?: 0) . '"';
+            if ($b['tags'] !== []) {
+                $line .= ' TAGS="' . htmlspecialchars(implode(',', $b['tags']), ENT_QUOTES) . '"';
+            }
+            $line .= '>' . htmlspecialchars($title) . '</A>';
+            $lines[] = $line;
+            if ($b['description'] !== null && $b['description'] !== '') {
+                $lines[] = '    <DD>' . htmlspecialchars($b['description']);
+            }
         }
         $lines[] = '</DL><p>';
         return implode("\n", $lines) . "\n";
