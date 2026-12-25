@@ -14,6 +14,7 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="white"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="white"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="white"/></svg>
             </button>
             <button type="submit" class="btn">Search</button>
+            <button type="button" id="bulk-toggle" class="btn" title="Bulk edit">Bulk edit</button>
             <?php if ($prefs['collapse_side_panel']): ?>
                 <button type="button" id="filter-btn" class="btn">Filter</button>
             <?php endif; ?>
@@ -47,9 +48,26 @@
         <?php if ($bookmarks === []): ?>
             <p>No bookmarks found.</p>
         <?php endif; ?>
+        <form method="post" action="/bookmarks/bulk" id="bulk-bar" hidden>
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+            <input type="hidden" name="back" value="<?= htmlspecialchars($_SERVER['REQUEST_URI'] ?? '/bookmarks') ?>">
+            <label class="checkbox"><input type="checkbox" id="bulk-select-all"> Select all</label>
+            <select name="action">
+                <option value="archive">Archive</option>
+                <option value="delete">Delete</option>
+                <option value="mark_read">Mark as read</option>
+                <option value="mark_unread">Mark as unread</option>
+                <option value="refresh">Refresh from Website</option>
+                <option value="add_tags">Add tags</option>
+                <option value="remove_tags">Remove tags</option>
+            </select>
+            <input type="text" name="tags" id="bulk-tags" placeholder="tag1, tag2" hidden>
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </form>
         <?php foreach ($bookmarks as $b): ?>
             <?php $host = parse_url($b['url'], PHP_URL_HOST) ?? ''; ?>
             <article class="entry<?= $b['is_read'] ? '' : ' unread' ?>">
+                <input type="checkbox" class="bulk-checkbox" name="ids[]" value="<?= (int) $b['id'] ?>" form="bulk-bar">
                 <div class="entry-head">
                     <?php if (($b['favicon'] ?? null) !== null): ?>
                         <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="this.style.display='none'">
