@@ -33,45 +33,6 @@ CREATE TABLE IF NOT EXISTS tags (
     CONSTRAINT fk_tags_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Migration: sharing toggles & creation defaults.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS enable_sharing TINYINT(1) NOT NULL DEFAULT 1;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS enable_public_sharing TINYINT(1) NOT NULL DEFAULT 1;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS unread_by_default TINYINT(1) NOT NULL DEFAULT 1;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS shared_by_default TINYINT(1) NOT NULL DEFAULT 0;
-
--- Migration: auto tagging rules.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS auto_tagging TEXT NULL;
-
--- Migration: tag grouping preference.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS tag_grouping VARCHAR(12) NOT NULL DEFAULT 'disabled';
-
--- Migration: collapse side panel preference.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS collapse_side_panel TINYINT(1) NOT NULL DEFAULT 0;
-
--- Migration: pagination & tag-search preferences.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS per_page INT NOT NULL DEFAULT 25;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS sticky_pagination TINYINT(1) NOT NULL DEFAULT 0;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS hide_bundles TINYINT(1) NOT NULL DEFAULT 0;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS tag_search VARCHAR(10) NOT NULL DEFAULT 'strict';
-
--- Migration: display preferences.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS theme VARCHAR(10) NOT NULL DEFAULT 'auto';
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS date_format VARCHAR(10) NOT NULL DEFAULT 'absolute';
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS description_layout VARCHAR(10) NOT NULL DEFAULT 'inline';
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS show_url TINYINT(1) NOT NULL DEFAULT 0;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS show_notes TINYINT(1) NOT NULL DEFAULT 0;
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS actions VARCHAR(50) NOT NULL DEFAULT 'view,edit,archive,remove';
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS open_in VARCHAR(10) NOT NULL DEFAULT 'new';
-
--- Migration: favicon fetching preference.
-ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS fetch_favicons TINYINT(1) NOT NULL DEFAULT 1;
-
--- Migration: sort order for bundles.
-ALTER TABLE bundles ADD COLUMN IF NOT EXISTS sort VARCHAR(20) NOT NULL DEFAULT 'newest';
-
--- Migration: archive flag for bookmarks.
-ALTER TABLE bookmarks ADD COLUMN IF NOT EXISTS is_archived TINYINT(1) NOT NULL DEFAULT 0;
-
 CREATE TABLE IF NOT EXISTS bookmark_tags (
     bookmark_id INT UNSIGNED NOT NULL,
     tag_id INT UNSIGNED NOT NULL,
@@ -156,5 +117,3 @@ CREATE TABLE IF NOT EXISTS bundles (
     CONSTRAINT fk_bundles_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Idempotent migration for databases created before the `name` column existed.
-ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS name VARCHAR(100) NULL AFTER user_id;

@@ -39,6 +39,12 @@ if (PHP_SAPI === 'cli-server' && $path !== '/' && is_file(__DIR__ . $path)) {
     return false;
 }
 
+// First-run installer: until a .env exists, every request goes to /install.
+if (!is_file(dirname(__DIR__) . '/.env') && $path !== '/install') {
+    header('Location: /install');
+    exit;
+}
+
 function render(string $view, array $vars = [], int $status = 200): void
 {
     http_response_code($status);
@@ -48,6 +54,79 @@ function render(string $view, array $vars = [], int $status = 200): void
     }
     extract($vars, EXTR_SKIP);
     require __DIR__ . '/../src/Views/' . $view;
+}
+
+// --- First-run installer (only reachable while no .env exists) ---
+if ($path === '/install') {
+    if (is_file(dirname(__DIR__) . '/.env')) {
+        render('not_found.php', [], 404);
+        exit;
+    }
+    $showInstall = static function (?string $error, array $values = []): void {
+        render('install.php', ['error' => $error, 'values' => $values]);
+        exit;
+    };
+    if ($method === 'GET') {
+        $scheme = Auth::isHttps() ? 'https' : 'http';
+        $showInstall(null, ['app_url' => $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')]);
+    }
+    $values = [
+        'app_url' => trim((string) ($_POST['app_url'] ?? '')),
+        'db_host' => trim((string) ($_POST['db_host'] ?? '')),
+        'db_port' => trim((string) ($_POST['db_port'] ?? '3306')),
+        'db_name' => trim((string) ($_POST['db_name'] ?? '')),
+        'db_user' => trim((string) ($_POST['db_user'] ?? '')),
+        'admin_username' => trim((string) ($_POST['admin_username'] ?? '')),
+    ];
+    $dbPass = (string) ($_POST['db_pass'] ?? '');
+    $adminPass = (string) ($_POST['admin_password'] ?? '');
+    if ($values['app_url'] !== '' && filter_var($values['app_url'], FILTER_VALIDATE_URL) === false) {
+        $showInstall('The base URL is not a valid URL.', $values);
+    }
+    if ($values['db_host'] === '' || $values['db_name'] === '' || $values['db_user'] === '') {
+        $showInstall('Database host, name and user are required.', $values);
+    }
+    if (!ctype_digit($values['db_port']) || (int) $values['db_port'] < 1 || (int) $values['db_port'] > 65535) {
+        $showInstall('The database port must be a number between 1 and 65535.', $values);
+    }
+    if ($values['admin_username'] === '' || strlen($values['admin_username']) > 50) {
+        $showInstall('The admin username must be 1 to 50 characters.', $values);
+    }
+    if (strlen($adminPass) < 8 || $adminPass !== (string) ($_POST['admin_password_confirm'] ?? '')) {
+        $showInstall('The admin password must be at least 8 characters and match its confirmation.', $values);
+    }
+    try {
+        $pdo = new PDO(
+            'mysql:host=' . $values['db_host'] . ';port=' . $values['db_port'] . ';dbname=' . $values['db_name'] . ';charset=utf8mb4',
+            $values['db_user'], $dbPass,
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]
+        );
+        $schema = (string) file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+        foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $schema) ?: [])) as $statement) {
+            $pdo->exec($statement);
+        }
+        UserRepository::create($pdo, $values['admin_username'], $adminPass, 'admin');
+    } catch (Throwable) {
+        $showInstall('Installation failed: the database connection or schema setup did not succeed. Check the credentials and try again.', $values);
+    }
+    $env = [
+        'APP_ENV' => 'production',
+        'APP_URL' => $values['app_url'],
+        'DB_HOST' => $values['db_host'],
+        'DB_PORT' => $values['db_port'],
+        'DB_NAME' => $values['db_name'],
+        'DB_USER' => $values['db_user'],
+        'DB_PASSWORD' => $dbPass,
+    ];
+    $lines = [];
+    foreach ($env as $key => $value) {
+        $lines[] = $key . '=' . json_encode($value);
+    }
+    if (@file_put_contents(dirname(__DIR__) . '/.env', implode("\n", $lines) . "\n") === false) {
+        $showInstall('Installation failed: the .env file could not be written. Check directory permissions.', $values);
+    }
+    @chmod(dirname(__DIR__) . '/.env', 0600);
+    redirect('/login');
 }
 
 function redirect(string $to): void
@@ -1014,9 +1093,12 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/(share|unshare)$#', $pa
     }
     if ($m[2] === 'share') {
         $token = ShareRepository::create($pdo, (int) $m[1]);
-        $scheme = Auth::isHttps() ? 'https' : 'http';
+        $base = rtrim(Config::load(dirname(__DIR__))['APP_URL'] ?? '', '/');
+        if ($base === '') {
+            $base = (Auth::isHttps() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        }
         render('share_created.php', [
-            'shareUrl' => $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/s/' . $token,
+            'shareUrl' => $base . '/s/' . $token,
             'bookmarkId' => (int) $m[1],
         ]);
     } else {
