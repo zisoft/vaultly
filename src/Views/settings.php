@@ -23,7 +23,7 @@
             <td><?= htmlspecialchars($t['created_at']) ?></td>
             <td><?= htmlspecialchars($t['expires_at']) ?></td>
             <td>
-                <form method="post" action="/tokens/<?= (int) $t['id'] ?>/revoke" class="inline">
+                <form method="post" action="/tokens/<?= (int) $t['id'] ?>/revoke" class="inline confirm-delete">
                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                     <button type="submit" class="btn">Revoke</button>
                 </form>
