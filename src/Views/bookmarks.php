@@ -164,7 +164,7 @@
                     <?php endif; ?>
                 <?php endif; ?>
                 <li><a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"
-                       class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>">#<?= htmlspecialchars($t['name']) ?></a>
+                       class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>"><?= htmlspecialchars($t['name']) ?></a>
                     <span class="tag-count">(<?= (int) $t['count'] ?>)</span></li>
             <?php endforeach; ?>
         </ul>
