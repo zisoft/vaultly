@@ -46,7 +46,7 @@ final class BundleRepository
         $pdo->prepare(
             'UPDATE bundles SET name = :name, search_terms = :terms, tags_any = :any,
              tags_required = :req, tags_excluded = :exc, is_read = :is_read, shared = :shared, sort = :sort
-             WHERE id = :id AND user_id = :uid
+             WHERE id = :id AND user_id = :uid'
         )->execute([...$params, 'id' => $id]);
     }
 
