@@ -60,7 +60,7 @@ vaultly/
 
 - Generate tokens randomly (at least 256 bits, `random_bytes()`), store **only the hash** in the DB, and show the plain text exactly once at creation.
 - Transmit as `Authorization: Bearer <token>`; accept tokens only over HTTPS.
-- Tokens have an expiry date and revocation (`revoked_at`); invalid or expired tokens → `401`.
+- Tokens have an expiry date; revoking deletes the token outright. Invalid or expired tokens → `401`.
 - Tokens belong to a user — always verify ownership on endpoints (never expose other users' data).
 
 ## Security (non-negotiable)
