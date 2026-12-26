@@ -77,6 +77,20 @@ vaultly/
 - No shortcuts that weaken security, validation, or error handling.
 - Comments only for *why*, not *what*.
 
+## Releases & schema updates
+
+- v1 ships as a zip (unpacked on the host, first-run installer creates the
+  schema). No migrations exist yet — `database/schema.sql` is the single
+  source of truth and is only applied on fresh installs.
+- **Future schema changes must use versioned migration files**, not ad-hoc
+  `ALTER` blocks: `database/migrations/001_initial.sql` (frozen copy of the
+  v1 schema), then one numbered file per change (`002_...sql`), each applied
+  once and recorded in a `schema_migrations` table.
+- A migration runner (`scripts/migrate.php`, `make migrate`) applies only
+  pending files, each in a transaction. Releases ship the migrations folder;
+  updating = upload new version, run the runner.
+- Never edit an already-applied migration file.
+
 ## Working method
 
 1. Before coding: read `SPEC.md` if it exists. If it is missing or something is unclear → ask first, then implement.
