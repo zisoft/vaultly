@@ -25,7 +25,6 @@ final class NetscapeImport
         $entries = [];
         self::walk($doc, $entries);
         return $entries;
-        return $entries;
     }
 
     /** @return array{imported:int, skipped:int} */
@@ -34,6 +33,7 @@ final class NetscapeImport
         $imported = 0;
         $skipped = 0;
         foreach ($entries as $entry) {
+            try {
             [$data, $error] = BookmarkRepository::validate([
                 'url' => $entry['url'],
                 'title' => mb_substr($entry['title'], 0, 255), // imports truncate instead of failing
@@ -50,6 +50,10 @@ final class NetscapeImport
                 ShareRepository::create($pdo, $id);
             }
             $imported++;
+            } catch (Throwable) {
+                // One bad entry must not abort the rest of the import.
+                $skipped++;
+            }
         }
         return ['imported' => $imported, 'skipped' => $skipped];
     }

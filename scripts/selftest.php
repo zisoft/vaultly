@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+// Assert-based smoke tests for the riskiest logic. Run: php scripts/selftest.php
+// Exit code 0 = all passed, 1 = first failure (prints the case).
+
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'Vaultly\\';
+    if (str_starts_with($class, $prefix)) {
+        $file = __DIR__ . '/../src/' . substr($class, strlen($prefix)) . '.php';
+        if (is_file($file)) {
+            require_once $file;
+        }
+    }
+});
+
+use Vaultly\BookmarkRepository;
+use Vaultly\NetscapeExport;
+use Vaultly\NetscapeImport;
+use Vaultly\SafeHttp;
+use Vaultly\TokenRepository;
+
+$checks = 0;
+function check(bool $condition, string $case): void
+{
+    global $checks;
+    $checks++;
+    if (!$condition) {
+        fwrite(STDERR, "FAIL: {$case}\n");
+        exit(1);
+    }
+}
+
+// --- BookmarkRepository::validate ---
+[, $err] = BookmarkRepository::validate(['url' => 'not-a-url']);
+check($err !== null, 'validate rejects a bad URL');
+[$data] = BookmarkRepository::validate(['url' => 'https://example.com', 'tags' => ['a', 'b', 'a']]);
+check($data['tags'] === ['a', 'b'], 'validate dedupes tags');
+[, $err] = BookmarkRepository::validate(['url' => 'https://example.com', 'tags' => [['nested']]]);
+check($err !== null, 'validate rejects non-string tag entries');
+[, $err] = BookmarkRepository::validate(['url' => 'https://example.com', 'tags' => ['a|b']]);
+check($err !== null, 'validate rejects "|" in tags');
+
+// --- SafeHttp::isPublicHost ---
+check(SafeHttp::isPublicHost('127.0.0.1') === false, 'loopback IP rejected');
+check(SafeHttp::isPublicHost('169.254.169.254') === false, 'cloud metadata IP rejected');
+check(SafeHttp::isPublicHost('10.0.0.5') === false, 'private IP rejected');
+check(SafeHttp::isPublicHost('8.8.8.8') === true, 'public IP accepted');
+check(SafeHttp::isPublicHost('') === false, 'empty host rejected');
+
+// --- Netscape import/export round trip ---
+$html = "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n"
+    . '    <DT><A HREF="https://example.com/x" ADD_DATE="1700000000" TOREAD="0" TAGS="alpha,beta">Title X</A>' . "\n"
+    . "    <DD>Desc X\n</DL><p>\n";
+$entries = NetscapeImport::parse($html);
+check(count($entries) === 1, 'parse finds one entry');
+check($entries[0]['is_read'] === true, 'TOREAD=0 means read');
+check($entries[0]['description'] === 'Desc X', 'DD description attached');
+$exported = NetscapeExport::render([[
+    'url' => 'https://example.com/x', 'title' => 'Title X', 'description' => 'Desc X',
+    'created_at' => '2023-11-14 22:13:20', 'is_read' => 1, 'tags' => ['alpha', 'beta'],
+]]);
+check(str_contains($exported, 'TOREAD="0"'), 'export writes TOREAD for read bookmarks');
+check(str_contains($exported, 'TAGS="alpha,beta"'), 'export writes TAGS');
+check(count(NetscapeImport::parse($exported)) === 1, 'export re-parses to one entry');
+
+// --- Token hashing: only the hash is stored ---
+$pdo = new PDO('sqlite::memory:');
+if (method_exists($pdo, 'sqliteCreateFunction')) {
+    // PHP < 8.5 path; newer runtimes deprecate this method.
+    @$pdo->sqliteCreateFunction('UTC_TIMESTAMP', static fn(): string => gmdate('Y-m-d H:i:s'));
+} elseif ($pdo instanceof \Pdo\Sqlite) {
+    $pdo->createFunction('UTC_TIMESTAMP', static fn(): string => gmdate('Y-m-d H:i:s'));
+}
+$pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, role TEXT, is_active INT)');
+$pdo->exec("INSERT INTO users (id, username, role, is_active) VALUES (1, 'tester', 'admin', 1)");
+$pdo->exec('CREATE TABLE api_tokens (id INTEGER PRIMARY KEY, user_id INT, name TEXT, token_hash TEXT, expires_at TEXT, revoked_at TEXT, created_at TEXT)');
+$plain = TokenRepository::create($pdo, 1, 'test', 30);
+check(str_starts_with($plain, 'vl_') && strlen($plain) > 32, 'token has vl_ prefix and entropy');
+check($pdo->query('SELECT token_hash FROM api_tokens')->fetchColumn() !== $plain, 'only the hash is stored');
+check(TokenRepository::authenticate($pdo, $plain) !== null, 'token authenticates');
+
+echo "selftest: all {$checks} checks passed\n";

@@ -96,14 +96,6 @@ final class UserSettings
         ]);
     }
 
-    public static function setFetchFavicons(PDO $pdo, int $userId, bool $enabled): void
-    {
-        $pdo->prepare(
-            'INSERT INTO user_settings (user_id, fetch_favicons) VALUES (:uid, :flag)
-             ON DUPLICATE KEY UPDATE fetch_favicons = VALUES(fetch_favicons)'
-        )->execute(['uid' => $userId, 'flag' => $enabled ? 1 : 0]);
-    }
-
     /** @param array{sort:string, is_read:int|null, shared:string} $prefs */
     public static function save(PDO $pdo, int $userId, array $prefs): void
     {

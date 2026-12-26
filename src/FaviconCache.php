@@ -39,13 +39,14 @@ final class FaviconCache
         foreach (glob($dir . '/' . $key . '.*') ?: [] as $file) {
             return '/favicons/' . $userId . '/' . basename($file);
         }
-        if (file_exists($dir . '/' . $key . '.miss')) {
+        $miss = $dir . '/' . $key . '.miss';
+        if (file_exists($miss) && time() - (int) @filemtime($miss) < 7 * 86400) {
             return null;
         }
         $result = FaviconFetcher::fetch($host);
         if ($result === null) {
             @mkdir($dir, 0775, true);
-            @file_put_contents($dir . '/' . $key . '.miss', '');
+            @file_put_contents($miss, '');
             return null;
         }
         @mkdir($dir, 0775, true);

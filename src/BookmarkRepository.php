@@ -23,12 +23,16 @@ final class BookmarkRepository
         $tags = [];
         $seen = [];
         foreach ($tagList as $raw) {
-            $name = trim($raw);
+            if (!is_string($raw) && !is_int($raw)) {
+                return [[], 'Tags must be strings.'];
+            }
+            $name = trim((string) $raw);
             if ($name === '' || isset($seen[strtolower($name)])) {
                 continue;
             }
-            if (strlen($name) > 100 || preg_match('/[\x00-\x1F]/', $name)) {
-                return [[], 'Tags must be at most 100 characters and contain no control characters.'];
+            // '|' is the GROUP_CONCAT separator in listFor(); reject it so tags round-trip.
+            if (strlen($name) > 100 || preg_match('/[\x00-\x1F|]/', $name)) {
+                return [[], 'Tags must be at most 100 characters, contain no control characters, and no "|".'];
             }
             $seen[strtolower($name)] = true;
             $tags[] = $name;
@@ -125,11 +129,6 @@ final class BookmarkRepository
             $pdo->rollBack();
             throw $e;
         }
-    }
-
-    public static function markRead(PDO $pdo, int $id, int $userId): void
-    {
-        self::setRead($pdo, $id, $userId, true);
     }
 
     public static function setRead(PDO $pdo, int $id, int $userId, bool $read): void
@@ -325,17 +324,6 @@ final class BookmarkRepository
         );
         $stmt->execute(['uid_b' => $userId, 'uid_t' => $userId]);
         return $stmt->fetchAll();
-    }
-
-    /** @return array{total:int, unread:int} */
-    public static function counts(PDO $pdo, int $userId): array
-    {
-        $stmt = $pdo->prepare(
-            'SELECT COUNT(*) AS total, SUM(is_read = 0) AS unread FROM bookmarks WHERE user_id = :uid'
-        );
-        $stmt->execute(['uid' => $userId]);
-        $row = $stmt->fetch();
-        return ['total' => (int) $row['total'], 'unread' => (int) $row['unread']];
     }
 
     /** @return string[] */

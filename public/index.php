@@ -36,6 +36,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // Production hardening: never display PHP errors, force HTTPS, send HSTS.
 $bootConfig = Config::load(dirname(__DIR__));
+putenv('TRUST_PROXY=' . ($bootConfig['TRUST_PROXY'] ?? ''));
 $isProduction = ($bootConfig['APP_ENV'] ?? 'local') === 'production';
 ini_set('display_errors', $isProduction ? '0' : '1');
 ini_set('log_errors', '1');
@@ -105,8 +106,8 @@ if ($path === '/install') {
     if ($values['admin_username'] === '' || strlen($values['admin_username']) > 50) {
         $showInstall('The admin username must be 1 to 50 characters.', $values);
     }
-    if (strlen($adminPass) < 8 || $adminPass !== (string) ($_POST['admin_password_confirm'] ?? '')) {
-        $showInstall('The admin password must be at least 8 characters and match its confirmation.', $values);
+    if (strlen($adminPass) < 12 || $adminPass !== (string) ($_POST['admin_password_confirm'] ?? '')) {
+        $showInstall('The admin password must be at least 12 characters and match its confirmation.', $values);
     }
     try {
         $pdo = new PDO(
@@ -195,7 +196,7 @@ if ($method === 'GET' && $path === '/shared') {
         $tagStmt->execute(['id' => $row['id']]);
         $bookmarks[] = $row + ['tags' => $tagStmt->fetchAll(PDO::FETCH_COLUMN)];
     }
-    render('shared_list.php', ['bookmarks' => $bookmarks, 'user' => null]);
+    render('shared_list.php', ['bookmarks' => $bookmarks, 'user' => null, 'csrf' => '']);
     exit;
 }
 
@@ -579,8 +580,8 @@ if ($method === 'POST' && $path === '/settings/password') {
         exit;
     }
     $new = (string) ($_POST['new'] ?? '');
-    if (strlen($new) < 8) {
-        $fail('New password must be at least 8 characters.');
+    if (strlen($new) < 12) {
+        $fail('New password must be at least 12 characters.');
         exit;
     }
     if ($new !== (string) ($_POST['confirm'] ?? '')) {
@@ -588,6 +589,9 @@ if ($method === 'POST' && $path === '/settings/password') {
         exit;
     }
     UserRepository::setPassword($pdo, $user['id'], $new);
+    // Lock out anything stolen: fresh session, all API tokens revoked.
+    session_regenerate_id(true);
+    TokenRepository::revokeAllForUser($pdo, $user['id']);
     render('password_change.php', ['error' => null, 'done' => true]);
     exit;
 }
@@ -767,7 +771,7 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
     $action = $_POST['action'] ?? '';
     $ids = array_values(array_unique(array_map('intval', (array) ($_POST['ids'] ?? []))));
     if (!in_array($action, ['archive', 'unarchive', 'delete', 'mark_read', 'mark_unread', 'refresh', 'add_tags', 'remove_tags'], true) || $ids === []) {
-        render('not_found.php', [], 404);
+        render('not_found.php', [], 400);
         exit;
     }
     $tagNames = [];
@@ -787,6 +791,7 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
         if (BookmarkRepository::findById($pdo, $id, $user['id']) === null) {
             continue;
         }
+        try {
         match ($action) {
             'archive' => BookmarkRepository::setArchived($pdo, $id, $user['id'], true),
             'unarchive' => BookmarkRepository::setArchived($pdo, $id, $user['id'], false),
@@ -797,6 +802,9 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
             'add_tags' => BookmarkRepository::addTags($pdo, $id, $user['id'], $tagNames),
             'remove_tags' => BookmarkRepository::removeTags($pdo, $id, $user['id'], $tagNames),
         };
+        } catch (Throwable) {
+            // One bad item must not abort the whole batch.
+        }
     }
     redirect(safeBack($_POST['back'] ?? null));
 }
@@ -827,7 +835,7 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/read$#', $path, $m)) {
         render('not_found.php', [], 404);
         exit;
     }
-    BookmarkRepository::markRead($pdo, (int) $m[1], $user['id']);
+    BookmarkRepository::setRead($pdo, (int) $m[1], $user['id'], true);
     redirect(safeBack($_POST['back'] ?? null));
 }
 
@@ -1012,7 +1020,10 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         if (($_GET['untagged'] ?? '') === '1') {
             $filters['untagged'] = true;
         }
-        apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters)));
+        // Bounded pages: default 100, max 500 (avoid dumping whole collections).
+        $limit = max(1, min(500, (int) ($_GET['limit'] ?? 100)));
+        $offset = max(0, (int) ($_GET['offset'] ?? 0));
+        apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters, $limit, $offset)));
     }
 
     if ($method === 'POST' && $path === '/api/v1/bookmarks') {
@@ -1320,8 +1331,8 @@ if ($method === 'POST' && preg_match('#^/bundles/(\d+)/(delete|move-up|move-down
 
 function validateTagName(string $name): ?string
 {
-    if ($name === '' || strlen($name) > 100 || preg_match('/[\x00-\x1F]/', $name)) {
-        return 'Tag name must be 1-100 characters without control characters.';
+    if ($name === '' || strlen($name) > 100 || preg_match('/[\x00-\x1F|]/', $name)) {
+        return 'Tag name must be 1-100 characters without control characters or "|".';
     }
     return null;
 }

@@ -52,6 +52,11 @@ final class TokenRepository
         return $stmt->fetchAll();
     }
 
+    public static function revokeAllForUser(PDO $pdo, int $userId): void
+    {
+        $pdo->prepare('DELETE FROM api_tokens WHERE user_id = :uid')->execute(['uid' => $userId]);
+    }
+
     public static function revoke(PDO $pdo, int $id, int $userId): void
     {
         $pdo->prepare('DELETE FROM api_tokens WHERE id = :id AND user_id = :uid')

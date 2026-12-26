@@ -13,8 +13,13 @@ final class Auth
 
     public static function isHttps(): bool
     {
-        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            return true;
+        }
+        // X-Forwarded-Proto is client-supplied; only trust it behind a
+        // configured proxy (TRUST_PROXY=1 in .env).
+        return ($_ENV['TRUST_PROXY'] ?? getenv('TRUST_PROXY') ?: '') === '1'
+            && ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     }
 
     public static function start(): void
