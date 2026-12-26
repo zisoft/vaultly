@@ -1,4 +1,4 @@
-.PHONY: serve db-schema db-start db-stop lint
+.PHONY: serve db-schema db-start db-stop lint package
 
 serve:
 	php -S localhost:8080 -t public public/index.php
@@ -14,3 +14,6 @@ db-stop:
 
 lint:
 	@for f in $$(find public src scripts -name '*.php'); do php -l $$f || exit 1; done
+
+package:
+	@sh scripts/package.sh
