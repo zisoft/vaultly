@@ -15,9 +15,7 @@
             </button>
             <button type="submit" class="btn">Search</button>
             <button type="button" id="bulk-toggle" class="btn" title="Bulk edit">Bulk edit</button>
-            <?php if ($prefs['collapse_side_panel']): ?>
-                <button type="button" id="filter-btn" class="btn">Filter</button>
-            <?php endif; ?>
+            <button type="button" id="filter-btn" class="btn">Filter</button>
         </form>
         <form method="get" action="/bookmarks" id="config-panel" class="config-panel" hidden>
             <input type="hidden" name="q" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
@@ -161,7 +159,7 @@
             </div>
         <?php endif; ?>
     </section>
-    <?php if ($prefs['collapse_side_panel']): ?><div class="backdrop" id="drawer-backdrop"></div><?php endif; ?>
+    <div class="backdrop" id="drawer-backdrop"></div>
     <aside class="sidebar">
         <?php if (!$prefs['hide_bundles']): ?>
         <h2>Bundles <a href="/bundles" title="Manage bundles" class="sidebar-manage">☰</a></h2>
