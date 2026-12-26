@@ -39,7 +39,7 @@ $bootConfig = Config::load(dirname(__DIR__));
 $isProduction = ($bootConfig['APP_ENV'] ?? 'local') === 'production';
 ini_set('display_errors', $isProduction ? '0' : '1');
 ini_set('log_errors', '1');
-if ($isProduction && !Auth::isHttps()) {
+if ($isProduction && !Auth::isHttps() && !in_array(strtok($_SERVER['HTTP_HOST'] ?? '', ':'), ['localhost', '127.0.0.1', '::1'], true)) {
     header('Location: https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
     exit;
 }
