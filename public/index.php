@@ -40,6 +40,14 @@ putenv('TRUST_PROXY=' . ($bootConfig['TRUST_PROXY'] ?? ''));
 $isProduction = ($bootConfig['APP_ENV'] ?? 'local') === 'production';
 ini_set('display_errors', $isProduction ? '0' : '1');
 ini_set('log_errors', '1');
+ini_set('error_log', dirname(__DIR__) . '/storage/php-errors.log');
+// Never a white blank page: log uncaught errors, show a generic 500 instead.
+set_exception_handler(static function (Throwable $e): void {
+    error_log('Uncaught ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    http_response_code(500);
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!DOCTYPE html><title>Error</title><h1>Something went wrong.</h1><p>Please reload the page.</p>';
+});
 if ($isProduction && !Auth::isHttps() && !in_array(strtok($_SERVER['HTTP_HOST'] ?? '', ':'), ['localhost', '127.0.0.1', '::1'], true)) {
     header('Location: https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
     exit;
