@@ -506,8 +506,37 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         $b['favicon'] = FaviconCache::url($user['id'], (string) (parse_url($b['url'], PHP_URL_HOST) ?? ''), $fetchFavicons);
     }
     unset($b);
-    $back = $activeBundle !== null ? '/bundles/' . $activeBundle
-        : ((($filters['archived'] ?? 'active') === 'archived') ? '/bookmarks?archived=archived' : '/bookmarks');
+    // Preserve the current filter state so entry actions return to the same view.
+    if ($activeBundle !== null) {
+        $back = '/bundles/' . $activeBundle;
+    } else {
+        $qs = [];
+        if (($displayFilters['q'] ?? '') !== '') {
+            $qs[] = 'q=' . urlencode($displayFilters['q']);
+        }
+        foreach ($displayFilters['tags'] ?? [] as $tag) {
+            $qs[] = 'tag=' . urlencode($tag);
+        }
+        if (($displayFilters['is_read'] ?? '') !== '') {
+            $qs[] = 'is_read=' . $displayFilters['is_read'];
+        }
+        if (($displayFilters['sort'] ?? 'newest') !== 'newest') {
+            $qs[] = 'sort=' . $displayFilters['sort'];
+        }
+        if (($displayFilters['shared'] ?? 'all') !== 'all') {
+            $qs[] = 'shared=' . $displayFilters['shared'];
+        }
+        if (($displayFilters['archived'] ?? 'active') !== 'active') {
+            $qs[] = 'archived=' . $displayFilters['archived'];
+        }
+        if (!empty($displayFilters['untagged'])) {
+            $qs[] = 'untagged=1';
+        }
+        if (($displayFilters['page'] ?? 1) > 1) {
+            $qs[] = 'page=' . $displayFilters['page'];
+        }
+        $back = '/bookmarks' . ($qs !== [] ? '?' . implode('&', $qs) : '');
+    }
     render('bookmarks.php', [
         'bookmarks' => $bookmarks,
         'prefs' => UserSettings::getDisplay($pdo, $user['id']),
