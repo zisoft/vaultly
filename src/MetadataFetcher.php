@@ -15,27 +15,8 @@ final class MetadataFetcher
     /** @return array{title:?string, description:?string} */
     public static function fetch(string $url): array
     {
-        $parts = parse_url($url);
-        if (!in_array($parts['scheme'] ?? '', ['http', 'https'], true) || empty($parts['host'])) {
-            return ['title' => null, 'description' => null];
-        }
-        // Refuse hosts that resolve to private/reserved addresses.
-        foreach (gethostbynamel($parts['host']) ?: [] as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                return ['title' => null, 'description' => null];
-            }
-        }
-        $ctx = stream_context_create(['http' => [
-            'timeout' => 5, 'max_redirects' => 5, 'follow_location' => 1,
-            'header' => "User-Agent: Mozilla/5.0\r\nAccept: text/html\r\n",
-        ]]);
-        $fp = @fopen($url, 'rb', false, $ctx);
-        if ($fp === false) {
-            return ['title' => null, 'description' => null];
-        }
-        $html = stream_get_contents($fp, 524288); // first 512 KB only
-        fclose($fp);
-        if (!is_string($html) || $html === '') {
+        $html = SafeHttp::get($url, 524288, 'text/html'); // first 512 KB only
+        if ($html === null) {
             return ['title' => null, 'description' => null];
         }
         $doc = new DOMDocument();

@@ -48,12 +48,7 @@ final class FaviconFetcher
 
     private static function isPublicHost(string $host): bool
     {
-        foreach (gethostbynamel($host) ?: [] as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                return false;
-            }
-        }
-        return gethostbynamel($host) !== false;
+        return SafeHttp::isPublicHost($host);
     }
 
     private static function decodeDataUri(string $uri): ?string
@@ -67,20 +62,7 @@ final class FaviconFetcher
 
     private static function download(string $url, int $maxBytes = 262144): ?string
     {
-        if (!in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
-            return null;
-        }
-        $ctx = stream_context_create(['http' => [
-            'timeout' => 5, 'max_redirects' => 3, 'follow_location' => 1,
-            'header' => "User-Agent: Mozilla/5.0\r\nAccept: image/*\r\n",
-        ]]);
-        $fp = @fopen($url, 'rb', false, $ctx);
-        if ($fp === false) {
-            return null;
-        }
-        $data = stream_get_contents($fp, $maxBytes + 1);
-        fclose($fp);
-        return is_string($data) && $data !== '' && strlen($data) <= $maxBytes ? $data : null;
+        return SafeHttp::get($url, $maxBytes, 'image/*');
     }
 
     private static function declaredIcon(string $html, string $base): ?string
@@ -120,9 +102,8 @@ final class FaviconFetcher
         if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
             return 'webp';
         }
-        if (str_starts_with(ltrim($bytes), '<svg') || str_starts_with(ltrim($bytes), '<?xml')) {
-            return 'svg';
-        }
+        // SVG favicons are deliberately rejected: script in an SVG can run
+        // when opened directly, and raster formats cover the common cases.
         return null;
     }
 }

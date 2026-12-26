@@ -114,14 +114,10 @@ if ($path === '/install') {
             $values['db_user'], $dbPass,
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]
         );
-        $schema = (string) file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-        foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $schema) ?: [])) as $statement) {
-            $pdo->exec($statement);
-        }
-        UserRepository::create($pdo, $values['admin_username'], $adminPass, 'admin');
     } catch (Throwable) {
-        $showInstall('Installation failed: the database connection or schema setup did not succeed. Check the credentials and try again.', $values);
+        $showInstall('Installation failed: the database connection did not succeed. Check the credentials and try again.', $values);
     }
+    // Write .env first: if anything below fails, a retry starts from a clean slate.
     $env = [
         'APP_ENV' => 'production',
         'APP_URL' => $values['app_url'],
@@ -139,6 +135,18 @@ if ($path === '/install') {
         $showInstall('Installation failed: the .env file could not be written. Check directory permissions.', $values);
     }
     @chmod(dirname(__DIR__) . '/.env', 0600);
+    try {
+        // Idempotent: re-running the installer after a partial failure is safe.
+        $schema = (string) file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+        foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $schema) ?: [])) as $statement) {
+            $pdo->exec($statement);
+        }
+        if (UserRepository::findByUsername($pdo, $values['admin_username']) === null) {
+            UserRepository::create($pdo, $values['admin_username'], $adminPass, 'admin');
+        }
+    } catch (Throwable) {
+        $showInstall('Installation failed: the database schema setup did not succeed. Check the credentials and try again.', $values);
+    }
     redirect('/login');
 }
 
@@ -271,13 +279,10 @@ if ($method === 'POST' && $path === '/logout') {
 
 // --- User management (admin only) ---
 
-/** Returns the logged-in admin, or exits with login redirect / 403. */
+/** Returns the logged-in admin, or exits with login redirect / 403. Re-checks the DB via requireUser(). */
 function requireAdmin(): array
 {
-    $user = Auth::currentUser();
-    if ($user === null) {
-        redirect('/login');
-    }
+    $user = requireUser();
     if ($user['role'] !== 'admin') {
         render('forbidden.php', [], 403);
         exit;
@@ -600,6 +605,7 @@ if ($method === 'GET' && preg_match('#^/favicons/(\d+)/([a-f0-9]{32}\.(?:ico|png
     }
     $types = ['ico' => 'image/x-icon', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'];
     header('Content-Type: ' . $types[pathinfo($m[2], PATHINFO_EXTENSION)]);
+    header('X-Content-Type-Options: nosniff');
     header('Cache-Control: private, max-age=86400');
     readfile($file);
     exit;
@@ -1010,7 +1016,8 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
     }
 
     if ($method === 'POST' && $path === '/api/v1/bookmarks') {
-        [$data, $error] = BookmarkRepository::validate(apiBody());
+        $body = apiBody();
+        [$data, $error] = BookmarkRepository::validate($body);
         if ($error !== null) {
             jsonError(400, 'invalid_input', $error);
         }
