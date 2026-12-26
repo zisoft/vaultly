@@ -47,7 +47,13 @@ final class FaviconCache
         if (file_exists($miss) && time() - (int) @filemtime($miss) < 7 * 86400) {
             return null;
         }
+        // Multi-hop fetches can exceed the 30s request limit; allow up to 2 minutes.
+        $previousLimit = ini_get('max_execution_time');
+        set_time_limit(120);
         $result = FaviconFetcher::fetch($host);
+        if ($previousLimit !== false && (int) $previousLimit > 0) {
+            set_time_limit((int) $previousLimit);
+        }
         if ($result === null) {
             @mkdir($dir, 0775, true);
             @file_put_contents($miss, '');
