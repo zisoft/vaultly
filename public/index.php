@@ -34,6 +34,19 @@ use Vaultly\UserRepository;
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+// Production hardening: never display PHP errors, force HTTPS, send HSTS.
+$bootConfig = Config::load(dirname(__DIR__));
+$isProduction = ($bootConfig['APP_ENV'] ?? 'local') === 'production';
+ini_set('display_errors', $isProduction ? '0' : '1');
+ini_set('log_errors', '1');
+if ($isProduction && !Auth::isHttps()) {
+    header('Location: https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
+    exit;
+}
+if (Auth::isHttps()) {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
+
 // Let the built-in server serve real static files (CSS, ...).
 if (PHP_SAPI === 'cli-server' && $path !== '/' && is_file(__DIR__ . $path)) {
     return false;
