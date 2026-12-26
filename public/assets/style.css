@@ -161,8 +161,8 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
     .topbar-inner { flex-wrap: wrap; }
 }
 
-/* Mobile: sidebar is always a drawer; controls get real touch targets. */
-@media (max-width: 768px) {
+/* Narrow screens: sidebar is always a drawer; controls get real touch targets. */
+@media (max-width: 900px) {
     .container { padding: 0 1rem; }
     .sidebar {
         position: fixed; top: 0; right: 0; height: 100vh; width: 22rem; max-width: 85vw;
