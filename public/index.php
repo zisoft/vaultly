@@ -562,10 +562,15 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
 if ($method === 'GET' && $path === '/settings') {
     $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $base = rtrim(Config::load(dirname(__DIR__))['APP_URL'] ?? '', '/');
+    if ($base === '') {
+        $base = (Auth::isHttps() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    }
     render('settings.php', [
         'prefs' => UserSettings::getDisplay($pdo, $user['id']),
         'tokens' => TokenRepository::listForUser($pdo, $user['id']),
         'error' => null,
+        'baseUrl' => $base,
     ]);
     exit;
 }
@@ -705,7 +710,13 @@ if ($method === 'GET' && $path === '/bookmarks/metadata') {
 if ($method === 'GET' && $path === '/bookmarks/new') {
     $user = requireUser();
     $prefs = UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id']);
-    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => ['is_read' => $prefs['unread_by_default'] ? 0 : 1, 'shared' => $prefs['shared_by_default']], 'error' => null, 'csrf' => Auth::csrfToken(), 'sharing_enabled' => $prefs['enable_sharing']]);
+    $values = ['is_read' => $prefs['unread_by_default'] ? 0 : 1, 'shared' => $prefs['shared_by_default']];
+    foreach (['url', 'title', 'description'] as $key) { // bookmarklet prefill
+        if (is_string($_GET[$key] ?? null) && $_GET[$key] !== '') {
+            $values[$key] = substr($_GET[$key], 0, $key === 'url' ? 2048 : 255);
+        }
+    }
+    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => $values, 'error' => null, 'csrf' => Auth::csrfToken(), 'sharing_enabled' => $prefs['enable_sharing'], 'bookmarklet' => ($_GET['bookmarklet'] ?? '') === '1']);
     exit;
 }
 
@@ -737,6 +748,11 @@ if ($method === 'POST' && $path === '/bookmarks') {
         }
     } catch (Throwable $e) {
         $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
+    }
+    if (($_POST['bookmarklet'] ?? '') === '1') {
+        // Script-opened window: close it so the user returns to their page.
+        echo '<!DOCTYPE html><title>Saved</title><script>window.close();</script><p>Saved — this window should close itself.</p>';
+        exit;
     }
     redirect('/bookmarks/' . $id);
 }

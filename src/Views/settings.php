@@ -141,4 +141,28 @@
     <?php endforeach; ?>
     </tbody>
 </table>
+
+<h2>Bookmarklet</h2>
+<p>Drag the button below into your browser's bookmark bar. Clicking it opens Vaultly with the current page prefilled; after saving, the window closes itself.</p>
+<p>
+    <label class="radio"><input type="radio" name="bookmarklet-mode" value="server" checked> Detect title and description on the server</label><br>
+    <label class="radio"><input type="radio" name="bookmarklet-mode" value="browser"> Detect title and description in the browser</label>
+</p>
+<p><a href="" id="bookmarklet-btn" class="btn btn-primary">📎 Add bookmark</a></p>
+<script>
+(function () {
+    var base = <?= json_encode($baseUrl) ?>;
+    var btn = document.getElementById('bookmarklet-btn');
+    function url(mode) {
+        if (mode === 'browser') {
+            return "javascript:(function(){var d=document.querySelector('meta[name=\"description\"]');window.open('" + base + "/bookmarks/new?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&description='+encodeURIComponent(d?d.content:'')+'&bookmarklet=1','_blank','width=640,height=760');})();";
+        }
+        return "javascript:window.open('" + base + "/bookmarks/new?url='+encodeURIComponent(location.href)+'&bookmarklet=1','_blank','width=640,height=760');void(0);";
+    }
+    document.querySelectorAll('input[name="bookmarklet-mode"]').forEach(function (r) {
+        r.addEventListener('change', function () { btn.href = url(r.value); });
+    });
+    btn.href = url('server');
+})();
+</script>
 <?php require __DIR__ . '/layout_close.php'; ?>

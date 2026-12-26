@@ -5,6 +5,7 @@
 <?php endif; ?>
 <form method="post" action="<?= htmlspecialchars($action) ?>" style="max-width: 32rem;">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+    <?php if (!empty($bookmarklet)): ?><input type="hidden" name="bookmarklet" value="1"><?php endif; ?>
     <label>URL <input name="url" type="url" required value="<?= htmlspecialchars($values['url'] ?? '') ?>"></label>
     <p id="url-warning" class="warning" hidden></p>
     <label>Title <input name="title" value="<?= htmlspecialchars($values['title'] ?? '') ?>"></label>
@@ -41,6 +42,7 @@
     }
     urlInput.addEventListener('change', checkUrl);
     urlInput.addEventListener('blur', checkUrl);
+    if (urlInput.value.trim()) checkUrl(); // bookmarklet prefill: fetch metadata on load
 })();
 </script>
 <?php require __DIR__ . '/layout_close.php'; ?>
