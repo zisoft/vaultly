@@ -65,7 +65,7 @@ final class Auth
     {
         if ($now - (int) ($_SESSION['last_activity'] ?? $now) > 300) {
             $_SESSION['last_activity'] = $now;
-            setcookie(session_name(), session_id(), $now + self::SESSION_SECONDS, '/', '', self::isHttps(), true);
+            setcookie(session_name(), session_id(), $now + self::SESSION_SECONDS, '/', '', self::isHttps(), true, 'Lax');
         }
     }
 

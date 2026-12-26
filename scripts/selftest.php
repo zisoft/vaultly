@@ -73,13 +73,19 @@ if (method_exists($pdo, 'sqliteCreateFunction')) {
 } elseif ($pdo instanceof \Pdo\Sqlite) {
     $pdo->createFunction('UTC_TIMESTAMP', static fn(): string => gmdate('Y-m-d H:i:s'));
 }
-$pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, role TEXT, is_active INT)');
-$pdo->exec("INSERT INTO users (id, username, role, is_active) VALUES (1, 'tester', 'admin', 1)");
+$pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password_hash TEXT, role TEXT, is_active INT, session_version INT)');
+$pdo->exec("INSERT INTO users (id, username, password_hash, role, is_active, session_version) VALUES (1, 'tester', '', 'admin', 1, 0)");
 $pdo->exec('CREATE TABLE api_tokens (id INTEGER PRIMARY KEY, user_id INT, name TEXT, token_hash TEXT, expires_at TEXT, revoked_at TEXT, created_at TEXT)');
 $plain = TokenRepository::create($pdo, 1, 'test', 30);
 check(str_starts_with($plain, 'vl_') && strlen($plain) > 32, 'token has vl_ prefix and entropy');
 check($pdo->query('SELECT token_hash FROM api_tokens')->fetchColumn() !== $plain, 'only the hash is stored');
 check(TokenRepository::authenticate($pdo, $plain) !== null, 'token authenticates');
+
+// --- session_version: findById exposes it, setPassword bumps it ---
+$row = \Vaultly\UserRepository::findById($pdo, 1);
+check(($row['session_version'] ?? null) === 0, 'findById returns session_version');
+\Vaultly\UserRepository::setPassword($pdo, 1, 'new-strong-password');
+check(\Vaultly\UserRepository::findById($pdo, 1)['session_version'] === 1, 'setPassword bumps session_version');
 
 // --- Auth idle timeout (30 days) ---
 $_SESSION = ['last_activity' => 1_000_000];
