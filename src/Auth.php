@@ -22,13 +22,17 @@ final class Auth
             && ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     }
 
+    public const SESSION_SECONDS = 30 * 86400; // 30 days
+
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
+        // Keep server-side session data alive as long as the cookie.
+        ini_set('session.gc_maxlifetime', (string) self::SESSION_SECONDS);
         session_set_cookie_params([
-            'lifetime' => 0,
+            'lifetime' => self::SESSION_SECONDS,
             'path' => '/',
             'httponly' => true,
             'secure' => self::isHttps(),
@@ -89,6 +93,7 @@ final class Auth
         $_SESSION['username'] = $user['username'];
         $_SESSION['role'] = $user['role'];
         $_SESSION['sv'] = (int) ($user['session_version'] ?? 0);
+        $_SESSION['last_activity'] = time();
         $_SESSION['csrf'] = bin2hex(random_bytes(32)); // rotate on privilege change
         return ['ok' => true, 'user' => [
             'id' => $user['id'],

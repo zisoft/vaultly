@@ -387,6 +387,15 @@ function requireUser(): array
         Auth::logout();
         redirect('/login');
     }
+    // Idle timeout: 30 days without activity ends the session.
+    $now = time();
+    if (($now - (int) ($_SESSION['last_activity'] ?? $now)) > Auth::SESSION_SECONDS) {
+        Auth::logout();
+        redirect('/login');
+    }
+    if ($now - (int) ($_SESSION['last_activity'] ?? $now) > 300) {
+        $_SESSION['last_activity'] = $now;
+    }
     return ['id' => $user['id'], 'username' => $user['username'], 'role' => $user['role']];
 }
 
