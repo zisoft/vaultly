@@ -90,6 +90,8 @@ make db-schema
 make serve
 # Lint all PHP files
 make lint
+# Run the assert-based self-test (validate, SSRF guard, import/export)
+make test
 ```
 
 Create an admin account from the CLI:
@@ -146,7 +148,9 @@ as a partial update — only the fields you send are changed.
 Endpoints: `GET/POST /api/v1/bookmarks`, `GET/PATCH/DELETE
 /api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`.
 Query filters: `?tag=`, `?q=`, `?is_read=0|1`, `?shared=`, `?sort=`,
-`?archived=active|archived|all`, `?untagged=1`. Errors use the shape
+`?archived=active|archived|all`, `?untagged=1`. The list is paged:
+`?limit=` (default 100, max 500) and `?offset=` (default 0) — page through
+until a response comes back shorter than the limit. Errors use the shape
 `{"error": {"code": "...", "message": "..."}}`.
 
 ## Security notes

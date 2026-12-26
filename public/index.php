@@ -383,7 +383,7 @@ function requireUser(): array
         redirect('/login');
     }
     $user = UserRepository::findById(Database::pdo(Config::load(dirname(__DIR__))), $session['id']);
-    if ($user === null || $user['is_active'] !== 1) {
+    if ($user === null || $user['is_active'] !== 1 || (int) ($user['session_version'] ?? 0) !== (int) ($_SESSION['sv'] ?? -1)) {
         Auth::logout();
         redirect('/login');
     }
@@ -590,8 +590,9 @@ if ($method === 'POST' && $path === '/settings/password') {
     }
     UserRepository::setPassword($pdo, $user['id'], $new);
     // Lock out anything stolen: fresh session, all API tokens revoked.
-    session_regenerate_id(true);
     TokenRepository::revokeAllForUser($pdo, $user['id']);
+    session_regenerate_id(true);
+    $_SESSION['sv'] = (int) (UserRepository::findById($pdo, $user['id'])['session_version'] ?? 0);
     render('password_change.php', ['error' => null, 'done' => true]);
     exit;
 }
@@ -778,7 +779,7 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
     if ($action === 'add_tags' || $action === 'remove_tags') {
         foreach (explode(',', (string) ($_POST['tags'] ?? '')) as $raw) {
             $name = trim($raw);
-            if ($name !== '' && strlen($name) <= 100 && !preg_match('/[\x00-\x1F]/', $name) && !in_array($name, $tagNames, true)) {
+            if ($name !== '' && strlen($name) <= 100 && !preg_match('/[\x00-\x1F|]/', $name) && !in_array($name, $tagNames, true)) {
                 $tagNames[] = $name;
             }
         }
@@ -787,8 +788,11 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
             exit;
         }
     }
+    $done = 0;
+    $failed = 0;
     foreach ($ids as $id) {
         if (BookmarkRepository::findById($pdo, $id, $user['id']) === null) {
+            $failed++;
             continue;
         }
         try {
@@ -804,9 +808,13 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
         };
         } catch (Throwable) {
             // One bad item must not abort the whole batch.
+            $failed++;
+            continue;
         }
+        $done++;
     }
-    redirect(safeBack($_POST['back'] ?? null));
+    $back = safeBack($_POST['back'] ?? null);
+    redirect($back . (str_contains($back, '?') ? '&' : '?') . 'bulk_done=' . $done . '&bulk_failed=' . $failed);
 }
 
 if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/delete$#', $path, $m)) {

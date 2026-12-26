@@ -1,4 +1,4 @@
-.PHONY: serve db-schema db-start db-stop lint package
+.PHONY: serve db-schema db-start db-stop lint package test
 
 serve:
 	php -S localhost:8080 -t public public/index.php
@@ -17,3 +17,6 @@ lint:
 
 package:
 	@sh scripts/package.sh
+
+test:
+	@php scripts/selftest.php

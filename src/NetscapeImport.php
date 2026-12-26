@@ -46,10 +46,14 @@ final class NetscapeImport
                 continue;
             }
             $id = BookmarkRepository::create($pdo, $userId, $data, $entry['date'], $autoTagRules);
-            if ($sharePublic && ($entry['is_public'] ?? false)) {
-                ShareRepository::create($pdo, $id);
-            }
             $imported++;
+            if ($sharePublic && ($entry['is_public'] ?? false)) {
+                try {
+                    ShareRepository::create($pdo, $id);
+                } catch (Throwable) {
+                    // Saved but not shared: still imported, just no link.
+                }
+            }
             } catch (Throwable) {
                 // One bad entry must not abort the rest of the import.
                 $skipped++;

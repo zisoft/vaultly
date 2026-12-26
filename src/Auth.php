@@ -17,8 +17,8 @@ final class Auth
             return true;
         }
         // X-Forwarded-Proto is client-supplied; only trust it behind a
-        // configured proxy (TRUST_PROXY=1 in .env).
-        return ($_ENV['TRUST_PROXY'] ?? getenv('TRUST_PROXY') ?: '') === '1'
+        // configured proxy (TRUST_PROXY=1 in .env, exported by the router).
+        return getenv('TRUST_PROXY') === '1'
             && ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     }
 
@@ -88,6 +88,7 @@ final class Auth
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
         $_SESSION['role'] = $user['role'];
+        $_SESSION['sv'] = (int) ($user['session_version'] ?? 0);
         $_SESSION['csrf'] = bin2hex(random_bytes(32)); // rotate on privilege change
         return ['ok' => true, 'user' => [
             'id' => $user['id'],

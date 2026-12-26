@@ -38,7 +38,8 @@ final class UserRepository
 
     public static function setPassword(PDO $pdo, int $id, string $password): void
     {
-        $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id')
+        // Bump session_version so every other browser session is logged out.
+        $pdo->prepare('UPDATE users SET password_hash = :hash, session_version = session_version + 1 WHERE id = :id')
             ->execute(['hash' => password_hash($password, PASSWORD_DEFAULT), 'id' => $id]);
     }
 

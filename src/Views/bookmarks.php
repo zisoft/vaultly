@@ -44,6 +44,9 @@
             <label class="checkbox"><input type="checkbox" name="save_default" value="1"> Save as default</label>
             <button type="submit" class="btn btn-primary">Apply</button>
         </form>
+        <?php if (isset($_GET['bulk_done'])): ?>
+            <p class="notice"><?= (int) $_GET['bulk_done'] ?> bookmark(s) updated<?php if ((int) ($_GET['bulk_failed'] ?? 0) > 0): ?>, <?= (int) $_GET['bulk_failed'] ?> failed<?php endif; ?>.</p>
+        <?php endif; ?>
         </div><!-- /.search-area -->
         <?php if ($bookmarks === []): ?>
             <p>No bookmarks found.</p>

@@ -22,7 +22,7 @@ final class AutoTagging
             $tags = array_slice($tokens, 1);
             $valid = [];
             foreach ($tags as $tag) {
-                if (strlen($tag) <= 100 && !preg_match('/[\x00-\x1F]/', $tag)) {
+                if (strlen($tag) <= 100 && !preg_match('/[\x00-\x1F|]/', $tag)) {
                     $valid[] = $tag;
                 }
             }
