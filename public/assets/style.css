@@ -1,4 +1,4 @@
-html { font-size: 15px; }
+html { font-size: 15px; overflow-x: clip; }
 :root {
     --primary: #4338ca;
     --primary-dark: #3730a3;
