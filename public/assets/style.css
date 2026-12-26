@@ -150,14 +150,14 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .bundle-form-layout form { display: grid; gap: 1rem; }
 .bundle-form-layout small { color: var(--muted); }
 @media (max-width: 900px) {
-    .bundle-form-layout { grid-template-columns: 1fr; }
+    .bundle-form-layout { grid-template-columns: minmax(0, 1fr); }
 }
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
 td.row-actions { display: flex; gap: 1.5rem; align-items: center; }
 th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
 
 @media (max-width: 900px) {
-    .bookmarks-layout { grid-template-columns: 1fr; }
+    .bookmarks-layout { grid-template-columns: minmax(0, 1fr); }
     .topbar-inner { flex-wrap: wrap; gap: 1rem; }
     .topbar nav { flex-wrap: wrap; gap: .75rem; }
 }
@@ -181,6 +181,6 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
     .card { margin: 1rem auto; padding: 1rem; }
     .entry-foot { font-size: 1rem; }
     .entry-foot a, .entry-foot button.action-btn { display: inline-block; padding: .4rem .25rem; }
-    .bundle-form-layout { grid-template-columns: 1fr; }
+    .bundle-form-layout { grid-template-columns: minmax(0, 1fr); }
     .pagination { flex-wrap: wrap; }
 }
