@@ -637,19 +637,20 @@ if ($method === 'POST' && $path === '/settings/password') {
     exit;
 }
 
-if ($method === 'GET' && preg_match('#^/favicons/(\d+)/([a-f0-9]{32}\.(?:ico|png|gif|webp|svg))$#', $path, $m)) {
+if ($method === 'GET' && preg_match('#^/favicons/(\d+)/(.+)$#', $path, $m)) {
     $user = requireUser();
     if ((int) $m[1] !== $user['id']) {
         render('not_found.php', [], 404);
         exit;
     }
-    $file = dirname(__DIR__) . '/storage/favicons/' . $m[1] . '/' . $m[2];
-    if (!is_file($file)) {
+    // Fetched lazily here, not during list rendering, so pages never block.
+    $file = FaviconCache::ensure($user['id'], urldecode($m[2]));
+    if ($file === null || !is_file($file)) {
         render('not_found.php', [], 404);
         exit;
     }
-    $types = ['ico' => 'image/x-icon', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'];
-    header('Content-Type: ' . $types[pathinfo($m[2], PATHINFO_EXTENSION)]);
+    $types = ['ico' => 'image/x-icon', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'];
+    header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
     header('X-Content-Type-Options: nosniff');
     header('Cache-Control: private, max-age=86400');
     readfile($file);

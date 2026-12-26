@@ -25,19 +25,23 @@ final class FaviconCache
     }
 
     /** Local web path for the host's favicon, fetching and caching on first use. */
+    /** Cache-only lookup: never fetch during render (that blocks the page). */
     public static function url(int $userId, string $host, bool $enabled): ?string
     {
         if (!$enabled) {
             return null;
         }
         $host = strtolower(trim($host));
-        if ($host === '') {
-            return null;
-        }
-        $key = md5($host);
+        return $host === '' ? null : '/favicons/' . $userId . '/' . rawurlencode($host);
+    }
+
+    /** Fetch-and-cache on demand; returns the stored file path or null. */
+    public static function ensure(int $userId, string $host): ?string
+    {
+        $key = md5(strtolower(trim($host)));
         $dir = self::dir($userId);
         foreach (glob($dir . '/' . $key . '.*') ?: [] as $file) {
-            return '/favicons/' . $userId . '/' . basename($file);
+            return $file;
         }
         $miss = $dir . '/' . $key . '.miss';
         if (file_exists($miss) && time() - (int) @filemtime($miss) < 7 * 86400) {
@@ -54,6 +58,6 @@ final class FaviconCache
         if (@file_put_contents($dir . '/' . $file, $result['bytes']) === false) {
             return null;
         }
-        return '/favicons/' . $userId . '/' . $file;
+        return $dir . '/' . $file;
     }
 }
