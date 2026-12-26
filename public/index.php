@@ -387,15 +387,16 @@ function requireUser(): array
         Auth::logout();
         redirect('/login');
     }
-    // Idle timeout: 30 days without activity ends the session.
+    // Idle timeout: 30 days without activity ends the session. Legacy
+    // sessions without last_activity start a fresh window from now.
     $now = time();
-    if (($now - (int) ($_SESSION['last_activity'] ?? $now)) > Auth::SESSION_SECONDS) {
+    if (!isset($_SESSION['last_activity'])) {
+        $_SESSION['last_activity'] = $now;
+    } elseif (Auth::isIdleExpired($now)) {
         Auth::logout();
         redirect('/login');
     }
-    if ($now - (int) ($_SESSION['last_activity'] ?? $now) > 300) {
-        $_SESSION['last_activity'] = $now;
-    }
+    Auth::touchActivity($now);
     return ['id' => $user['id'], 'username' => $user['username'], 'role' => $user['role']];
 }
 
@@ -602,6 +603,7 @@ if ($method === 'POST' && $path === '/settings/password') {
     TokenRepository::revokeAllForUser($pdo, $user['id']);
     session_regenerate_id(true);
     $_SESSION['sv'] = (int) (UserRepository::findById($pdo, $user['id'])['session_version'] ?? 0);
+    $_SESSION['csrf'] = bin2hex(random_bytes(32)); // rotate CSRF with the session
     render('password_change.php', ['error' => null, 'done' => true]);
     exit;
 }

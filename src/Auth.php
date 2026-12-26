@@ -54,6 +54,21 @@ final class Auth
         ];
     }
 
+    /** True when the session has been idle past the 30-day limit. */
+    public static function isIdleExpired(int $now): bool
+    {
+        return $now - (int) ($_SESSION['last_activity'] ?? $now) > self::SESSION_SECONDS;
+    }
+
+    /** Refresh the idle clock and slide the cookie expiry forward with it. */
+    public static function touchActivity(int $now): void
+    {
+        if ($now - (int) ($_SESSION['last_activity'] ?? $now) > 300) {
+            $_SESSION['last_activity'] = $now;
+            setcookie(session_name(), session_id(), $now + self::SESSION_SECONDS, '/', '', self::isHttps(), true);
+        }
+    }
+
     public static function csrfToken(): string
     {
         if (empty($_SESSION['csrf'])) {

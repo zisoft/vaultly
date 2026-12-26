@@ -25,11 +25,11 @@ final class UserRepository
         )->fetchAll();
     }
 
-    /** @return array{id:int, username:string, role:string, is_active:int}|null */
+    /** @return array{id:int, username:string, role:string, is_active:int, session_version:int}|null */
     public static function findById(PDO $pdo, int $id): ?array
     {
         $stmt = $pdo->prepare(
-            'SELECT id, username, password_hash, role, is_active FROM users WHERE id = :id'
+            'SELECT id, username, password_hash, role, is_active, session_version FROM users WHERE id = :id'
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();

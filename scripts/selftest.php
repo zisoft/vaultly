@@ -81,4 +81,12 @@ check(str_starts_with($plain, 'vl_') && strlen($plain) > 32, 'token has vl_ pref
 check($pdo->query('SELECT token_hash FROM api_tokens')->fetchColumn() !== $plain, 'only the hash is stored');
 check(TokenRepository::authenticate($pdo, $plain) !== null, 'token authenticates');
 
+// --- Auth idle timeout (30 days) ---
+$_SESSION = ['last_activity' => 1_000_000];
+check(\Vaultly\Auth::isIdleExpired(1_000_000 + 29 * 86400) === false, 'active within 29 days stays logged in');
+check(\Vaultly\Auth::isIdleExpired(1_000_000 + 31 * 86400) === true, 'idle 31 days expires');
+$_SESSION = [];
+check(\Vaultly\Auth::isIdleExpired(1_000_000) === false, 'missing last_activity is treated as fresh');
+unset($_SESSION);
+
 echo "selftest: all {$checks} checks passed\n";
