@@ -93,6 +93,9 @@ check(\Vaultly\Auth::isIdleExpired(1_000_000 + 29 * 86400) === false, 'active wi
 check(\Vaultly\Auth::isIdleExpired(1_000_000 + 31 * 86400) === true, 'idle 31 days expires');
 $_SESSION = [];
 check(\Vaultly\Auth::isIdleExpired(1_000_000) === false, 'missing last_activity is treated as fresh');
+$_SESSION = ['last_activity' => 1_000_000];
+\Vaultly\Auth::touchActivity(1_000_000 + 301); // must not throw (setcookie arity)
+check($_SESSION['last_activity'] === 1_000_301, 'touchActivity refreshes last_activity');
 unset($_SESSION);
 
 echo "selftest: all {$checks} checks passed\n";
