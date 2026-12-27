@@ -39,10 +39,16 @@ consider Linkding first; Vaultly exists for everyone else.
   mark read/unread, refresh title/description/favicon, or add/remove tags
 - **Favicons** — fetched and cached locally per user (never hotlinked from
   third parties), toggleable
+- **Bookmarklet** — a draggable browser button (in Settings) that opens the
+  add form prefilled from the current page, with title/description detected
+  on the server or in the browser; the window closes itself after saving
+- **Responsive** — mobile layout with a drawer sidebar, compact header, and
+  touch-sized controls
 - **REST API** (`/api/v1/...`) — bearer-token auth, CRUD for bookmarks and
   tags, filters for tag, search, read state, sharing, sort and archived state
 - **Accounts** — session login with CSRF protection and brute-force throttling;
-  no public self-registration, admins create accounts
+  no public self-registration, admins create accounts. Sessions live in MySQL
+  with a 30-day sliding expiry, and a password change locks out other devices
 - **Settings** — themes (auto/light/dark), date format, description layout,
   per-user items per page, sticky pagination, collapsible side panel, etc.
 - **First-run installer** — a setup wizard that creates the database schema and
@@ -92,6 +98,8 @@ make serve
 make lint
 # Run the assert-based self-test (validate, SSRF guard, import/export)
 make test
+# Build a release zip into dist/
+make package
 ```
 
 Create an admin account from the CLI:
@@ -146,7 +154,10 @@ bookmark, `409` if the URL is already saved, `400` for invalid input.
 as a partial update — only the fields you send are changed.
 
 Endpoints: `GET/POST /api/v1/bookmarks`, `GET/PATCH/DELETE
-/api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`.
+/api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`,
+`GET /api/v1/check/{url}`. The check endpoint takes the URL percent-encoded
+in the path and returns `200` with the bookmark's data if the URL is already
+saved for your account, `404` if not.
 Query filters: `?tag=`, `?q=`, `?is_read=0|1`, `?shared=`, `?sort=`,
 `?archived=active|archived|all`, `?untagged=1`. The list is paged:
 `?limit=` (default 100, max 500) and `?offset=` (default 0) — page through
@@ -160,8 +171,9 @@ until a response comes back shorter than the limit. Errors use the shape
 - All SQL goes through PDO prepared statements; all user input is validated
 - Outbound fetches (metadata/favicon) are SSRF-guarded: http/https only,
   public IPs only, with size and time limits
-- Sessions use `HttpOnly`, `SameSite=Lax`, `Secure` cookies and regenerate the
-  session ID on login
+- Sessions use `HttpOnly`, `SameSite=Lax`, `Secure` cookies, regenerate the
+  session ID on login, and are stored in MySQL with a 30-day sliding expiry;
+  changing a password invalidates all other sessions and API tokens
 
 ## Project layout
 
@@ -170,7 +182,7 @@ vaultly/
 ├── public/          # Web root: index.php (single entry point), assets/
 ├── src/             # Application code (repositories, views, fetchers)
 ├── database/        # schema.sql (single source of truth)
-├── scripts/         # CLI helpers (create-admin)
+├── scripts/         # CLI helpers (create-admin, self-test, packaging)
 ├── storage/         # Locally cached favicons
 └── .env.example     # Configuration template
 ```
