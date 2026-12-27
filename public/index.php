@@ -481,12 +481,13 @@ if ($method === 'GET' && $path === '/bookmarks') {
         UserSettings::save($pdo, $user['id'], [
             'sort' => $filters['sort'], 'is_read' => $filters['is_read'] ?? null, 'shared' => $filters['shared'],
         ]);
-    } elseif (!$hasExplicitFilter) {
-        // No filters in the URL: fall back to the saved defaults.
+    } else {
+        // Fill in only the parameters missing from the URL, so a tag or
+        // search click still respects the configured sort/read/shared defaults.
         $prefs = UserSettings::get($pdo, $user['id']);
-        $filters['sort'] = $prefs['sort'];
-        $filters['shared'] = $prefs['shared'];
-        if ($prefs['is_read'] !== null) {
+        $filters['sort'] ??= $prefs['sort'];
+        $filters['shared'] ??= $prefs['shared'];
+        if (!isset($filters['is_read']) && $prefs['is_read'] !== null) {
             $filters['is_read'] = $prefs['is_read'];
         }
     }
