@@ -173,7 +173,7 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
 @media (max-width: 900px) {
     html { font-size: 14px; }
     .container { padding: 0 .5rem; }
-    .topbar-inner { padding-top: 1rem; }
+    .topbar-inner { padding-top: 1rem; padding-bottom: 1rem; }
     .bookmarks-layout { padding: 1rem .5rem 3rem; }
     .entry { padding: .35rem 0; }
     .sidebar {
