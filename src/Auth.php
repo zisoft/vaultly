@@ -24,13 +24,14 @@ final class Auth
 
     public const SESSION_SECONDS = 30 * 86400; // 30 days
 
-    public static function start(): void
+    public static function start(PDO $pdo): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        // Keep server-side session data alive as long as the cookie.
-        ini_set('session.gc_maxlifetime', (string) self::SESSION_SECONDS);
+        // Sessions live in MySQL (see SessionStore), so the host's session
+        // storage TTL cannot log users out early.
+        session_set_save_handler(new SessionStore($pdo), true);
         session_set_cookie_params([
             'lifetime' => self::SESSION_SECONDS,
             'path' => '/',

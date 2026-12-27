@@ -241,7 +241,7 @@ if ($method === 'GET' && preg_match('#^/s/([a-f0-9]{64})$#', $path, $m)) {
     exit;
 }
 
-Auth::start();
+Auth::start(Database::pdo(Config::load(dirname(__DIR__))));
 
 if ($method === 'GET' && $path === '/login') {
     if (Auth::currentUser() !== null) {

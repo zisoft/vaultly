@@ -81,6 +81,17 @@ check(str_starts_with($plain, 'vl_') && strlen($plain) > 32, 'token has vl_ pref
 check($pdo->query('SELECT token_hash FROM api_tokens')->fetchColumn() !== $plain, 'only the hash is stored');
 check(TokenRepository::authenticate($pdo, $plain) !== null, 'token authenticates');
 
+// --- SessionStore: read/destroy/gc (write uses MySQL upsert; covered live) ---
+$pdo->exec('CREATE TABLE sessions (id TEXT PRIMARY KEY, data TEXT, expires_at TEXT, last_accessed TEXT)');
+$store = new \Vaultly\SessionStore($pdo);
+$pdo->exec("INSERT INTO sessions (id, data, expires_at, last_accessed) VALUES ('live1', 'payload', '2999-01-01 00:00:00', '2026-01-01 00:00:00')");
+$pdo->exec("INSERT INTO sessions (id, data, expires_at, last_accessed) VALUES ('dead1', 'gone', '2000-01-01 00:00:00', '2026-01-01 00:00:00')");
+check($store->read('live1') === 'payload', 'SessionStore reads a live session');
+check($store->read('dead1') === '', 'SessionStore hides expired sessions');
+check($store->destroy('live1') === true && $store->read('live1') === '', 'SessionStore destroys a session');
+$store->gc(0);
+check((int) $pdo->query("SELECT COUNT(*) FROM sessions WHERE id = 'dead1'")->fetchColumn() === 0, 'SessionStore gc removes expired rows');
+
 // --- session_version: findById exposes it, setPassword bumps it ---
 $row = \Vaultly\UserRepository::findById($pdo, 1);
 check(($row['session_version'] ?? null) === 0, 'findById returns session_version');
