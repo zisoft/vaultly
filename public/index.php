@@ -1061,6 +1061,21 @@ function apiResource(array $row): array
     ];
 }
 
+if ($method === 'GET' && preg_match('#^/api/v1/check/(.+)$#', $path, $m)) {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $user = apiUser($pdo, Config::load(dirname(__DIR__)));
+    $url = urldecode($m[1]);
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+        apiJson(400, ['error' => ['code' => 'invalid_url', 'message' => 'The URL is not valid.']]);
+    }
+    $found = BookmarkRepository::findByUrl($pdo, $user['id'], $url);
+    if ($found === null) {
+        apiJson(404, ['error' => ['code' => 'not_found', 'message' => 'No bookmark with this URL.']]);
+    }
+    $bookmark = BookmarkRepository::findById($pdo, (int) $found['id'], $user['id']);
+    apiJson(200, apiResource($bookmark));
+}
+
 if ($method === 'GET' && $path === '/api/v1/tags') {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
