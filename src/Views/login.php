@@ -9,7 +9,7 @@
 </head>
 <body>
 <main class="card">
-    <h1>Vaultly</h1>
+    <h1 class="brand"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/></svg></span> Vaultly</h1>
     <?php if ($error !== null): ?>
         <p class="error"><?= htmlspecialchars($error) ?></p>
     <?php endif; ?>
