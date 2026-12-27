@@ -1,4 +1,5 @@
 html { font-size: 15px; overflow-x: clip; }
+body { margin: 0; }
 :root {
     --primary: #4338ca;
     --primary-dark: #3730a3;
@@ -180,7 +181,7 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
     html { font-size: 14px; }
     .container { padding: 0 .5rem; }
     .topbar-inner { padding-top: 1rem; padding-bottom: 1rem; }
-    .bookmarks-layout { padding: 1rem .5rem 3rem; }
+    .bookmarks-layout { padding: 1rem 0 3rem; }
     .entry { padding: .35rem 0; }
     .sidebar {
         position: fixed; top: 0; right: 0; height: 100vh; width: 22rem; max-width: 85vw;
