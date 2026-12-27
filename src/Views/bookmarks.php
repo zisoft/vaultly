@@ -154,7 +154,15 @@
         <?php endforeach; ?>
         <?php if ($pages > 1): ?>
             <?php
-            $shown = array_unique(array_filter([1, 2, 3, $page - 1, $page, $page + 1, $pages - 2, $pages - 1, $pages], fn($n) => $n >= 1 && $n <= $pages));
+            $shown = [1, $pages];
+            if ($page <= 3) {
+                $shown = array_merge($shown, [1, 2, 3, 4]);
+            } elseif ($page >= $pages - 2) {
+                $shown = array_merge($shown, [$pages - 3, $pages - 2, $pages - 1, $pages]);
+            } else {
+                $shown = array_merge($shown, [$page - 1, $page, $page + 1]);
+            }
+            $shown = array_values(array_unique(array_filter($shown, fn($n) => $n >= 1 && $n <= $pages)));
             sort($shown);
             ?>
             <div class="pagination<?= $prefs['sticky_pagination'] ? ' sticky' : '' ?>">
