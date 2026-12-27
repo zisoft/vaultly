@@ -129,6 +129,9 @@ h1 { font-size: 1.1rem; margin: 0 0 1rem; }
 .entry-foot button.action-btn:hover { color: var(--primary); text-decoration: underline; }
 .entry.unread .entry-title { font-style: italic; }
 .pagination { display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem; }
+.pagination a { padding: .3rem .5rem; }
+.pagination .page-current { background: var(--primary); color: #fff; border-radius: 4px; padding: .3rem .6rem; font-weight: 600; }
+.pagination .page-gap { color: var(--muted); }
 .pagination.sticky { position: sticky; bottom: 0; background: var(--bg); padding: .75rem 0; border-top: 1px solid var(--border); }
 
 /* Sidebar */

@@ -153,13 +153,25 @@
             </article>
         <?php endforeach; ?>
         <?php if ($pages > 1): ?>
+            <?php
+            $shown = array_unique(array_filter([1, 2, 3, $page - 1, $page, $page + 1, $pages - 2, $pages - 1, $pages], fn($n) => $n >= 1 && $n <= $pages));
+            sort($shown);
+            ?>
             <div class="pagination<?= $prefs['sticky_pagination'] ? ' sticky' : '' ?>">
                 <?php if ($page > 1): ?>
-                    <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page - 1]) ?>">← Previous</a>
+                    <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page - 1]) ?>">Previous</a>
                 <?php endif; ?>
-                <span>Page <?= $page ?> of <?= $pages ?></span>
+                <?php $prev = 0; foreach ($shown as $n): ?>
+                    <?php if ($n - $prev > 1): ?><span class="page-gap">…</span><?php endif; ?>
+                    <?php if ($n === $page): ?>
+                        <span class="page-current"><?= $n ?></span>
+                    <?php else: ?>
+                        <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $n]) ?>"><?= $n ?></a>
+                    <?php endif; ?>
+                    <?php $prev = $n; ?>
+                <?php endforeach; ?>
                 <?php if ($page < $pages): ?>
-                    <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page + 1]) ?>">Next →</a>
+                    <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page + 1]) ?>">Next</a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
