@@ -97,7 +97,8 @@ body.drawer-open .backdrop { opacity: 1; pointer-events: auto; }
 h1.page-title { font-size: 1.4rem; margin: 0; }
 .page-head { display: flex; align-items: center; gap: 1.5rem; }
 .page-head .search-area { flex: 1; }
-.page-title { margin: 0; white-space: nowrap; font-size: 1.1rem; }
+h1 { font-size: 1.1rem; margin: 0 0 1rem; }
+.page-title { margin: 0; white-space: nowrap; }
 .search-row { display: flex; gap: .5rem; align-items: stretch; margin: 1rem 0; }
 .search-input-group { display: flex; flex: 1; min-width: 0; }
 .search-input-group input[type="search"] { flex: 1; min-width: 0; border-radius: 6px 0 0 6px; }
