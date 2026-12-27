@@ -32,6 +32,27 @@
                 <button type="submit" class="btn">Logout</button>
             </form>
         </nav>
+        <div class="mobile-nav">
+            <a class="btn btn-primary icon-btn" href="/bookmarks/new" aria-label="Add bookmark">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </a>
+            <div class="dropdown">
+                <button type="button" class="btn icon-btn" id="mobile-menu-toggle" aria-expanded="false" aria-haspopup="true" aria-label="Menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                </button>
+                <div class="dropdown-menu" id="mobile-menu">
+                    <a href="/bookmarks">Bookmarks</a>
+                    <a href="/bookmarks?is_read=0">Unread</a>
+                    <a href="/bookmarks?archived=archived">Archived</a>
+                    <a href="/bookmarks?untagged=1">Untagged</a>
+                    <a href="/settings">Settings</a>
+                    <form method="post" action="/logout" class="inline">
+                        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                        <button type="submit" class="btn-link">Logout (<?= htmlspecialchars($user['username'] ?? '') ?>)</button>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 </header>
 <div class="container">

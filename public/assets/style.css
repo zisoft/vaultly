@@ -49,6 +49,7 @@ a:hover { text-decoration: underline; }
 .dropdown-menu a { display: block; padding: .5rem 1rem; font-weight: 400; }
 .dropdown-menu a:hover { background: var(--border); }
 .dropdown:hover .dropdown-menu, .dropdown:focus-within .dropdown-menu { display: block; }
+.mobile-nav { display: none; }
 .topbar nav a.btn-primary { color: #fff; }
 .topbar .who { color: var(--muted); font-size: .9rem; }
 
@@ -167,7 +168,11 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
 @media (max-width: 900px) {
     .bookmarks-layout { grid-template-columns: minmax(0, 1fr); }
     .topbar-inner { flex-wrap: wrap; gap: 1rem; }
-    .topbar nav { flex-wrap: wrap; gap: .75rem; }
+    .topbar nav { display: none; }
+    .mobile-nav { display: flex; align-items: center; gap: .75rem; margin-left: auto; }
+    .mobile-nav .dropdown-menu { right: 0; left: auto; }
+    .mobile-nav .dropdown-menu form { padding: .5rem 1rem; }
+    .mobile-nav .dropdown-menu .btn-link { padding: 0; }
 }
 
 /* Narrow screens: sidebar is always a drawer; controls get real touch targets. */

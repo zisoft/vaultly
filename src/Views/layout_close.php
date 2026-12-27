@@ -32,6 +32,23 @@ if (backdrop) {
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') document.body.classList.remove('drawer-open');
 });
+// Mobile header menu.
+var mobileToggle = document.getElementById('mobile-menu-toggle');
+var mobileMenu = document.getElementById('mobile-menu');
+if (mobileToggle && mobileMenu) {
+    mobileToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = mobileMenu.style.display === 'block';
+        mobileMenu.style.display = open ? '' : 'block';
+        mobileToggle.setAttribute('aria-expanded', String(!open));
+    });
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.mobile-nav')) mobileMenu.style.display = '';
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') mobileMenu.style.display = '';
+    });
+}
 </script>
 </div>
 </body>
