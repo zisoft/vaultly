@@ -140,6 +140,7 @@ h1 { font-size: 1.1rem; margin: 0 0 1rem; }
 .tag-list li { margin: 0; }
 .tag-list li.tag-spacer { flex-basis: 100%; height: .6rem; }
 .tag-count { color: var(--muted); font-size: .85rem; }
+.tag-list a { color: var(--teal); }
 .tag-list a.active { font-weight: 700; }
 .tag-cloud { line-height: 1.9; }
 .tag-cloud a { color: var(--teal); margin-right: .6rem; }
