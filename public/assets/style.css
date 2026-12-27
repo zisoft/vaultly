@@ -95,8 +95,14 @@ body.drawer-open .backdrop { opacity: 1; pointer-events: auto; }
 .search-row input[type="search"] { min-width: 0; }
 .entry { min-width: 0; }
 h1.page-title { font-size: 1.4rem; margin: 0; }
+.page-head { display: flex; align-items: center; gap: 1.5rem; }
+.page-head .search-area { flex: 1; }
+.page-title { margin: 0; white-space: nowrap; }
 .search-row { display: flex; gap: .5rem; align-items: stretch; margin: 1rem 0; }
-.search-row input[type="search"] { flex: 1; }
+.search-input-group { display: flex; flex: 1; min-width: 0; }
+.search-input-group input[type="search"] { flex: 1; min-width: 0; border-radius: 6px 0 0 6px; }
+.search-settings-btn { border-radius: 0 6px 6px 0; border-left: none; margin-left: -1px; display: inline-flex; align-items: center; justify-content: center; padding: .55rem .7rem; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: .55rem .7rem; }
 .search-area { position: relative; }
 .config-panel { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: 21rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); padding: 1rem; font-size: .9rem; }
 .config-panel[hidden] { display: none; }
@@ -176,7 +182,10 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
     input, select, textarea { width: 100%; min-height: 2.75rem; font-size: 1rem; padding: .6rem .75rem; }
     input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; min-height: 1.25rem; }
     .btn { padding: .75rem 1.25rem; min-height: 2.75rem; font-size: 1rem; }
-    .search-row { flex-wrap: wrap; }
+    .icon-btn, .search-settings-btn { padding: .6rem .8rem; }
+    .page-head { flex-direction: column; align-items: stretch; gap: 0; }
+    .page-title { margin-bottom: .5rem; }
+    .search-row { flex-wrap: nowrap; margin: .25rem 0 1rem; }
     .config-panel { left: 0; width: auto; }
     .card { margin: 1rem auto; padding: 1rem; }
     .entry-foot { font-size: 1rem; }

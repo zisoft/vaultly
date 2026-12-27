@@ -1,21 +1,25 @@
 <?php require __DIR__ . '/layout_open.php'; ?>
 <div class="bookmarks-layout">
     <section>
+        <div class="page-head">
         <h1 class="page-title">Bookmarks</h1>
         <div class="search-area">
         <form method="get" action="/bookmarks" class="search-row">
-            <input type="search" name="q" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
-            <?php if (!empty($filters['tags'])): ?>
-                <?php foreach ($filters['tags'] as $tag): ?>
-                    <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
-                <?php endforeach; ?>
-            <?php endif; ?>
-            <button type="button" class="btn" id="config-toggle" title="Search settings" aria-expanded="false" aria-haspopup="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="white"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="white"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="2" fill="white"/></svg>
+            <div class="search-input-group">
+                <input type="search" name="q" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
+                <?php if (!empty($filters['tags'])): ?>
+                    <?php foreach ($filters['tags'] as $tag): ?>
+                        <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <button type="button" class="btn search-settings-btn" id="config-toggle" title="Search settings" aria-expanded="false" aria-haspopup="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                </button>
+            </div>
+            <button type="button" id="bulk-toggle" class="btn icon-btn" title="Bulk edit" aria-label="Bulk edit">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>
             </button>
-            <button type="submit" class="btn">Search</button>
-            <button type="button" id="bulk-toggle" class="btn" title="Bulk edit">Bulk edit</button>
-            <button type="button" id="filter-btn" class="btn">Filter</button>
+            <button type="button" id="filter-btn" class="btn">Filters</button>
         </form>
         <form method="get" action="/bookmarks" id="config-panel" class="config-panel" hidden>
             <input type="hidden" name="q" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
@@ -46,6 +50,7 @@
             <p class="notice"><?= (int) $_GET['bulk_done'] ?> bookmark(s) updated<?php if ((int) ($_GET['bulk_failed'] ?? 0) > 0): ?>, <?= (int) $_GET['bulk_failed'] ?> failed<?php endif; ?>.</p>
         <?php endif; ?>
         </div><!-- /.search-area -->
+        </div><!-- /.page-head -->
         <?php if ($bookmarks === []): ?>
             <p>No bookmarks found.</p>
         <?php endif; ?>
