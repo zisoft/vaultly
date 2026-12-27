@@ -97,7 +97,7 @@ body.drawer-open .backdrop { opacity: 1; pointer-events: auto; }
 h1.page-title { font-size: 1.4rem; margin: 0; }
 .page-head { display: flex; align-items: center; gap: 1.5rem; }
 .page-head .search-area { flex: 1; }
-.page-title { margin: 0; white-space: nowrap; }
+.page-title { margin: 0; white-space: nowrap; font-size: 1.1rem; }
 .search-row { display: flex; gap: .5rem; align-items: stretch; margin: 1rem 0; }
 .search-input-group { display: flex; flex: 1; min-width: 0; }
 .search-input-group input[type="search"] { flex: 1; min-width: 0; border-radius: 6px 0 0 6px; }
@@ -129,7 +129,7 @@ h1.page-title { font-size: 1.4rem; margin: 0; }
 .pagination.sticky { position: sticky; bottom: 0; background: var(--bg); padding: .75rem 0; border-top: 1px solid var(--border); }
 
 /* Sidebar */
-.sidebar h2 { font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: .75rem; display: flex; justify-content: space-between; align-items: center; }
+.sidebar h2 { font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: .35rem; display: flex; justify-content: space-between; align-items: center; }
 .sidebar-manage { color: var(--muted); }
 .bundle-links { list-style: none; padding: 0; margin: 0 0 1.5rem; }
 .bundle-links li { margin: .55rem 0; }
