@@ -703,6 +703,16 @@ function safeTagsBack(?string $back): string
     return '/tags?' . http_build_query($allowed);
 }
 
+if ($method === 'GET' && $path === '/bookmarks/suggest') {
+    $user = requireUser();
+    $q = trim((string) ($_GET['q'] ?? ''));
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $results = $q === '' ? [] : array_map(static fn(array $b): array => [
+        'id' => (int) $b['id'], 'title' => $b['title'], 'url' => $b['url'],
+    ], BookmarkRepository::listFor($pdo, $user['id'], ['q' => $q], 5));
+    apiJson(200, ['bookmarks' => $results]);
+}
+
 if ($method === 'GET' && $path === '/bookmarks/metadata') {
     $user = requireUser();
     $url = trim((string) ($_GET['url'] ?? ''));

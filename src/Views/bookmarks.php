@@ -6,7 +6,8 @@
         <div class="search-area">
         <form method="get" action="/bookmarks" class="search-row">
             <div class="search-input-group">
-                <input type="search" name="q" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
+                <input type="search" name="q" id="search-input" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['q'] ?? '') ?>" autocomplete="off">
+                <div class="search-suggest" id="search-suggest" hidden></div>
                 <?php if (!empty($filters['tags'])): ?>
                     <?php foreach ($filters['tags'] as $tag): ?>
                         <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
@@ -216,6 +217,94 @@
     </aside>
 </div>
 <script>
+// Search suggestions: recent searches (cookie) + matching bookmarks.
+(function () {
+    var input = document.getElementById('search-input');
+    var box = document.getElementById('search-suggest');
+    if (!input || !box) return;
+    var OPEN_NEW = <?= $prefs['open_in'] === 'new' ? 'true' : 'false' ?>;
+    var timer = null, active = -1, items = [];
+    function recent() {
+        var m = document.cookie.match(/recent_searches=([^;]+)/);
+        try { return m ? JSON.parse(decodeURIComponent(m[1])) : []; } catch (e) { return []; }
+    }
+    function saveRecent(q) {
+        var list = recent().filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); });
+        list.unshift(q);
+        document.cookie = 'recent_searches=' + encodeURIComponent(JSON.stringify(list.slice(0, 8))) + '; path=/; max-age=2592000; SameSite=Lax';
+    }
+    function render(sections) {
+        box.innerHTML = '';
+        active = -1; items = [];
+        sections.forEach(function (section) {
+            if (!section.entries.length) return;
+            var h = document.createElement('div');
+            h.className = 'search-suggest-head';
+            h.textContent = section.title;
+            box.appendChild(h);
+            section.entries.forEach(function (entry) {
+                var el = document.createElement('div');
+                el.className = 'search-suggest-item';
+                el.textContent = entry.label;
+                el.addEventListener('mousedown', function (e) { e.preventDefault(); entry.action(); });
+                box.appendChild(el);
+                items.push({ el: el, action: entry.action });
+            });
+        });
+        box.hidden = items.length === 0;
+    }
+    function update() {
+        var q = input.value.trim();
+        if (q === '') {
+            render([{ title: 'Recent searches', entries: recent().slice(0, 5).map(function (term) {
+                return { label: term, action: function () { input.value = term; input.closest('form').submit(); } };
+            }) }]);
+            return;
+        }
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            fetch('/bookmarks/suggest?q=' + encodeURIComponent(q))
+                .then(function (r) { return r.ok ? r.json() : { bookmarks: [] }; })
+                .then(function (data) {
+                    var sections = [];
+                    var recents = recent().filter(function (term) { return term.toLowerCase().includes(q.toLowerCase()); }).slice(0, 3);
+                    if (recents.length) {
+                        sections.push({ title: 'Recent searches', entries: recents.map(function (term) {
+                            return { label: term, action: function () { input.value = term; input.closest('form').submit(); } };
+                        }) });
+                    }
+                    if (data.bookmarks.length) {
+                        sections.push({ title: 'Bookmarks', entries: data.bookmarks.map(function (b) {
+                            return { label: b.title || b.url, action: function () {
+                                if (OPEN_NEW) window.open(b.url, '_blank', 'noopener'); else window.location.href = b.url;
+                            } };
+                        }) });
+                    }
+                    render(sections);
+                }).catch(function () {});
+        }, 150);
+    }
+    input.addEventListener('input', update);
+    input.addEventListener('focus', update);
+    input.addEventListener('blur', function () { setTimeout(function () { box.hidden = true; }, 150); });
+    input.closest('form').addEventListener('submit', function () {
+        var q = input.value.trim();
+        if (q) saveRecent(q);
+        box.hidden = true;
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { box.hidden = true; return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (!items.length) return;
+            e.preventDefault();
+            active = e.key === 'ArrowDown' ? (active + 1) % items.length : (active - 1 + items.length) % items.length;
+            items.forEach(function (it, i) { it.el.classList.toggle('active', i === active); });
+        } else if (e.key === 'Enter' && active >= 0 && items[active]) {
+            e.preventDefault();
+            items[active].action();
+        }
+    });
+})();
 (function () {
     var toggle = document.getElementById('config-toggle');
     var panel = document.getElementById('config-panel');
