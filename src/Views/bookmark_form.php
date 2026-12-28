@@ -21,6 +21,7 @@
 <p><a href="/bookmarks">← Back to bookmarks</a></p>
 <script>
 // Fetch title/description in the background when the URL changes; warn on duplicates.
+var EXCLUDE_ID = <?= $bookmark === null ? 'null' : (int) $bookmark['id'] ?>;
 (function () {
     var urlInput = document.querySelector('input[name="url"]');
     var titleInput = document.querySelector('input[name="title"]');
@@ -29,7 +30,9 @@
     function checkUrl() {
         var url = urlInput.value.trim();
         if (!url) { warning.hidden = true; return; }
-        fetch('/bookmarks/metadata?url=' + encodeURIComponent(url))
+        var qs = '/bookmarks/metadata?url=' + encodeURIComponent(url);
+        if (EXCLUDE_ID) qs += '&exclude=' + EXCLUDE_ID;
+        fetch(qs)
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data) return;

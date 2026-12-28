@@ -710,9 +710,12 @@ if ($method === 'GET' && $path === '/bookmarks/metadata') {
         jsonError(400, 'invalid_input', 'URL must be a valid URL.');
     }
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $found = BookmarkRepository::findByUrl($pdo, $user['id'], $url);
+    // On the edit page the bookmark's own URL is not a duplicate.
+    $duplicate = $found !== null && (int) ($found['id'] ?? 0) !== (int) ($_GET['exclude'] ?? 0);
     apiJson(200, [
         ...MetadataFetcher::fetch($url),
-        'duplicate' => BookmarkRepository::findByUrl($pdo, $user['id'], $url) !== null,
+        'duplicate' => $duplicate,
     ]);
 }
 
