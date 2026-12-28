@@ -1061,10 +1061,10 @@ function apiResource(array $row): array
     ];
 }
 
-if ($method === 'GET' && preg_match('#^/api/v1/check/(.+)$#', $path, $m)) {
+if ($method === 'GET' && $path === '/api/v1/check') {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
-    $url = urldecode($m[1]);
+    $url = (string) ($_GET['url'] ?? '');
     if (filter_var($url, FILTER_VALIDATE_URL) === false) {
         apiJson(400, ['error' => ['code' => 'invalid_url', 'message' => 'The URL is not valid.']]);
     }

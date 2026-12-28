@@ -155,9 +155,8 @@ as a partial update — only the fields you send are changed.
 
 Endpoints: `GET/POST /api/v1/bookmarks`, `GET/PATCH/DELETE
 /api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`,
-`GET /api/v1/check/{url}`. The check endpoint takes the URL percent-encoded
-in the path and returns `200` with the bookmark's data if the URL is already
-saved for your account, `404` if not.
+`GET /api/v1/check?url={url}`. The check endpoint returns `200` with the
+bookmark's data if the URL is already saved for your account, `404` if not.
 Query filters: `?tag=`, `?q=`, `?is_read=0|1`, `?shared=`, `?sort=`,
 `?archived=active|archived|all`, `?untagged=1`. The list is paged:
 `?limit=` (default 100, max 500) and `?offset=` (default 0) — page through
