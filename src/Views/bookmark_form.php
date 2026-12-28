@@ -37,32 +37,54 @@ var TAG_SUGGESTIONS = <?= json_encode($tagSuggestions ?? []) ?>;
         var start = input.value.lastIndexOf(',', pos - 1) + 1;
         return { start: start, token: input.value.slice(start, pos) };
     }
+    var active = -1;
+    function pick(tag) {
+        var { start } = currentToken();
+        var before = input.value.slice(0, start);
+        var after = input.value.slice(input.selectionStart || input.value.length);
+        input.value = before + tag + ', ' + after.trimStart();
+        input.focus();
+        box.hidden = true;
+        active = -1;
+    }
     function render() {
-        var { start, token } = currentToken();
+        var { token } = currentToken();
         var needle = token.trim().toLowerCase();
         var matches = needle === '' ? [] : TAG_SUGGESTIONS.filter(function (t) {
             return t.toLowerCase().startsWith(needle) && !input.value.split(',').map(function (x) { return x.trim().toLowerCase(); }).includes(t.toLowerCase());
         }).slice(0, 8);
         box.innerHTML = '';
-        matches.forEach(function (tag) {
+        active = -1;
+        matches.forEach(function (tag, i) {
             var li = document.createElement('li');
             li.textContent = tag;
-            li.addEventListener('mousedown', function (e) {
-                e.preventDefault();
-                var before = input.value.slice(0, start);
-                var after = input.value.slice(input.selectionStart || input.value.length);
-                input.value = before + tag + ', ' + after.trimStart();
-                input.focus();
-                box.hidden = true;
-            });
+            li.dataset.index = i;
+            li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(tag); });
             box.appendChild(li);
         });
         box.hidden = matches.length === 0;
     }
+    function highlight() {
+        box.querySelectorAll('li').forEach(function (li, i) {
+            li.classList.toggle('active', i === active);
+        });
+    }
     input.addEventListener('input', render);
     input.addEventListener('focus', render);
     input.addEventListener('blur', function () { setTimeout(function () { box.hidden = true; }, 150); });
-    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.hidden = true; });
+    input.addEventListener('keydown', function (e) {
+        var items = box.querySelectorAll('li');
+        if (e.key === 'Escape') { box.hidden = true; return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (items.length === 0) return;
+            e.preventDefault();
+            active = e.key === 'ArrowDown' ? (active + 1) % items.length : (active - 1 + items.length) % items.length;
+            highlight();
+        } else if ((e.key === 'Enter' || e.key === 'Tab') && active >= 0 && items[active]) {
+            e.preventDefault();
+            pick(items[active].textContent);
+        }
+    });
 })();
 (function () {
     var urlInput = document.querySelector('input[name="url"]');
