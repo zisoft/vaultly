@@ -1,4 +1,4 @@
-.PHONY: serve db-schema db-start db-stop lint package test
+.PHONY: serve db-schema db-start db-stop lint package test migrate
 
 serve:
 	php -S localhost:8080 -t public public/index.php
@@ -20,3 +20,6 @@ package:
 
 test:
 	@php scripts/selftest.php
+
+migrate:
+	@php scripts/migrate.php
