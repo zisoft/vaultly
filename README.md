@@ -25,6 +25,9 @@ consider Linkding first; Vaultly exists for everyone else.
   read/unread; archive instead of deleting; duplicate URLs blocked per user
 - **Bundles** — saved filter sets (search terms, tag rules, read/shared state,
   sort order) with a live preview, reordered by ↑/↓ buttons
+- **Search suggestions** — a popup under the search input with recent searches
+  and matching bookmarks (keyboard navigable); the tags input autocompletes
+  from your existing tags, per comma-separated token
 - **Tags** — per-user tag ownership, manage/merge/rename page, optional
   alphabetical grouping, strict/lax tag search
 - **Import / Export** — Netscape HTML format (Chrome, Firefox, Linkding),
@@ -44,8 +47,9 @@ consider Linkding first; Vaultly exists for everyone else.
   on the server or in the browser; the window closes itself after saving
 - **Responsive** — mobile layout with a drawer sidebar, compact header, and
   touch-sized controls
-- **REST API** (`/api/v1/...`) — bearer-token auth, CRUD for bookmarks and
-  tags, filters for tag, search, read state, sharing, sort and archived state
+- **REST API** (`/api/...`, Linkding-compatible) — `Token`/`Bearer` auth,
+  list envelopes, bookmarks/tags/bundles CRUD, check endpoint, archive actions,
+  and a user profile endpoint
 - **Accounts** — session login with CSRF protection and brute-force throttling;
   no public self-registration, admins create accounts. Sessions live in MySQL
   with a 30-day sliding expiry, and a password change locks out other devices
