@@ -37,6 +37,10 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (str_starts_with($path, '/api/v1/')) {
     $path = '/api/' . substr($path, strlen('/api/v1/'));
 }
+// Trailing slashes are accepted everywhere (Linkding-style URLs).
+if (strlen($path) > 1) {
+    $path = rtrim($path, '/');
+}
 
 // Production hardening: never display PHP errors, force HTTPS, send HSTS.
 $bootConfig = Config::load(dirname(__DIR__));
@@ -1028,10 +1032,12 @@ function apiUser(PDO $pdo, array $config): array
         jsonError(403, 'forbidden', 'API tokens require HTTPS.');
     }
     $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-    if (!str_starts_with($header, 'Bearer ')) {
+    $token = str_starts_with($header, 'Bearer ') ? substr($header, 7)
+        : (str_starts_with($header, 'Token ') ? substr($header, 6) : '');
+    if ($token === '') {
         jsonError(401, 'unauthorized', 'Missing bearer token.');
     }
-    $user = TokenRepository::authenticate($pdo, substr($header, 7));
+    $user = TokenRepository::authenticate($pdo, $token);
     if ($user === null) {
         jsonError(401, 'unauthorized', 'Invalid or expired token.');
     }
@@ -1057,12 +1063,55 @@ function apiJson(int $status, mixed $data): void
 
 function apiResource(array $row): array
 {
+    $iso = static fn($ts) => $ts === null ? null : date(DATE_ATOM, (int) strtotime((string) $ts));
     return [
         'id' => (int) $row['id'], 'url' => $row['url'], 'title' => $row['title'],
         'description' => $row['description'], 'notes' => $row['notes'],
-        'is_read' => (bool) $row['is_read'], 'is_archived' => (bool) ($row['is_archived'] ?? false), 'tags' => $row['tags'] ?? [],
+        'is_read' => (bool) $row['is_read'], 'unread' => !(bool) $row['is_read'],
+        'is_archived' => (bool) ($row['is_archived'] ?? false), 'tags' => $row['tags'] ?? [],
+        'tag_names' => $row['tags'] ?? [],
         'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'],
+        'date_added' => $iso($row['created_at'] ?? null), 'date_modified' => $iso($row['updated_at'] ?? null),
     ];
+}
+
+/** Map Linkding-style input fields onto our validate() input. */
+function apiNormalizeBody(array $body): array
+{
+    if (isset($body['tag_names']) && !isset($body['tags'])) {
+        $body['tags'] = $body['tag_names'];
+    }
+    if (array_key_exists('unread', $body) && !array_key_exists('is_read', $body)) {
+        $body['is_read'] = $body['unread'] ? 0 : 1;
+    }
+    return $body;
+}
+
+/** Linkding-style list envelope: {count, next, previous, results}. */
+function apiEnvelope(string $base, int $count, int $limit, int $offset, array $results): void
+{
+    $query = static function (int $offset) use ($base, $limit): string {
+        $parts = [];
+        foreach ($_GET as $k => $v) {
+            if (!in_array($k, ['limit', 'offset'], true)) {
+                $parts[] = urlencode((string) $k) . '=' . urlencode((string) $v);
+            }
+        }
+        $parts[] = 'limit=' . $limit;
+        $parts[] = 'offset=' . $offset;
+        return $base . '?' . implode('&', $parts);
+    };
+    apiJson(200, [
+        'count' => $count,
+        'next' => ($offset + $limit < $count) ? $query($offset + $limit) : null,
+        'previous' => $offset > 0 ? $query(max(0, $offset - $limit)) : null,
+        'results' => $results,
+    ]);
+}
+
+function apiBaseUrl(): string
+{
+    return (Auth::isHttps() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 }
 
 if ($method === 'GET' && $path === '/api/check') {
@@ -1080,15 +1129,169 @@ if ($method === 'GET' && $path === '/api/check') {
     apiJson(200, apiResource($bookmark));
 }
 
-if ($method === 'GET' && $path === '/api/tags') {
+if (str_starts_with($path, '/api/tags')) {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
-    apiJson(200, BookmarkRepository::tagsForUser($pdo, $user['id']));
+    $tagResource = static fn(array $row): array => ['id' => (int) $row['id'], 'name' => $row['name'], 'date_added' => $row['created_at'] ?? null];
+
+    if ($method === 'GET' && $path === '/api/tags') {
+        $limit = max(1, min(500, (int) ($_GET['limit'] ?? 100)));
+        $offset = max(0, (int) ($_GET['offset'] ?? 0));
+        $all = array_map($tagResource, TagRepository::allForUser($pdo, $user['id']));
+        apiEnvelope(apiBaseUrl() . '/api/tags', count($all), $limit, $offset, array_slice($all, $offset, $limit));
+    }
+    if (preg_match('#^/api/tags/(\d+)$#', $path, $m)) {
+        $id = (int) $m[1];
+        $tag = TagRepository::findById($pdo, $id, $user['id']);
+        if ($tag === null) {
+            jsonError(404, 'not_found', 'Tag not found.');
+        }
+        if ($method === 'GET') {
+            apiJson(200, $tagResource($tag));
+        }
+        if ($method === 'DELETE') {
+            TagRepository::delete($pdo, $id, $user['id']);
+            apiJson(200, ['deleted' => true]);
+        }
+        jsonError(405, 'method_not_allowed', 'Method not allowed.');
+    }
+    if ($method === 'POST' && $path === '/api/tags') {
+        $body = apiBody();
+        $name = trim((string) ($body['name'] ?? ''));
+        if ($name === '' || strlen($name) > 100 || preg_match('/[\x00-\x1F|]/', $name)) {
+            jsonError(400, 'invalid_input', 'A valid name is required.');
+        }
+        try {
+            $id = TagRepository::create($pdo, $user['id'], $name);
+        } catch (Throwable $e) {
+            jsonError(409, 'conflict', 'Tag already exists.');
+        }
+        apiJson(201, $tagResource(TagRepository::findById($pdo, $id, $user['id'])));
+    }
+    jsonError(404, 'not_found', 'Not found.');
+}
+
+if (str_starts_with($path, '/api/bundles')) {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $user = apiUser($pdo, Config::load(dirname(__DIR__)));
+    $bundleResource = static function (array $b): array {
+        return [
+            'id' => (int) $b['id'], 'name' => $b['name'],
+            'search' => $b['search_terms'] ?? '', 'any_tags' => $b['tags_any'] ?? '',
+            'all_tags' => $b['tags_required'] ?? '', 'excluded_tags' => $b['tags_excluded'] ?? '',
+            'order' => (int) ($b['position'] ?? 0),
+            'date_created' => $b['created_at'] ?? null, 'date_modified' => $b['updated_at'] ?? null,
+        ];
+    };
+    $bundleData = static function (array $body): array {
+        $words = static function ($v): array {
+            if (is_array($v)) {
+                return array_values(array_filter(array_map('trim', $v), 'strlen'));
+            }
+            $parts = preg_split('/\s+/', trim((string) $v));
+            return $parts === false ? [] : array_values(array_filter($parts, 'strlen'));
+        };
+        return [
+            'name' => trim((string) ($body['name'] ?? '')),
+            'search_terms' => $words($body['search'] ?? ''),
+            'tags_any' => $words($body['any_tags'] ?? ''),
+            'tags_required' => $words($body['all_tags'] ?? ''),
+            'tags_excluded' => $words($body['excluded_tags'] ?? ''),
+            'is_read' => null, 'shared' => 'all', 'sort' => 'newest',
+        ];
+    };
+
+    if ($method === 'GET' && $path === '/api/bundles') {
+        $limit = max(1, min(500, (int) ($_GET['limit'] ?? 100)));
+        $offset = max(0, (int) ($_GET['offset'] ?? 0));
+        $all = array_map($bundleResource, BundleRepository::listForUser($pdo, $user['id']));
+        apiEnvelope(apiBaseUrl() . '/api/bundles', count($all), $limit, $offset, array_slice($all, $offset, $limit));
+    }
+    if (preg_match('#^/api/bundles/(\d+)$#', $path, $m)) {
+        $id = (int) $m[1];
+        $bundle = BundleRepository::findById($pdo, $id, $user['id']);
+        if ($bundle === null) {
+            jsonError(404, 'not_found', 'Bundle not found.');
+        }
+        if ($method === 'GET') {
+            apiJson(200, $bundleResource($bundle));
+        }
+        if ($method === 'PUT' || $method === 'PATCH') {
+            $body = apiBody();
+            $data = $bundleData(array_merge($bundleResource($bundle), $body));
+            if ($data['name'] === '') {
+                jsonError(400, 'invalid_input', 'A name is required.');
+            }
+            BundleRepository::update($pdo, $id, $user['id'], $data);
+            apiJson(200, $bundleResource(BundleRepository::findById($pdo, $id, $user['id'])));
+        }
+        if ($method === 'DELETE') {
+            BundleRepository::delete($pdo, $id, $user['id']);
+            apiJson(200, ['deleted' => true]);
+        }
+        jsonError(405, 'method_not_allowed', 'Method not allowed.');
+    }
+    if ($method === 'POST' && $path === '/api/bundles') {
+        $body = apiBody();
+        $data = $bundleData($body);
+        if ($data['name'] === '') {
+            jsonError(400, 'invalid_input', 'A name is required.');
+        }
+        $id = BundleRepository::create($pdo, $user['id'], $data);
+        apiJson(201, $bundleResource(BundleRepository::findById($pdo, $id, $user['id'])));
+    }
+    jsonError(404, 'not_found', 'Not found.');
+}
+
+if ($method === 'GET' && $path === '/api/user/profile') {
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    $user = apiUser($pdo, Config::load(dirname(__DIR__)));
+    $prefs = UserSettings::getDisplay($pdo, $user['id']);
+    $search = UserSettings::get($pdo, $user['id']);
+    apiJson(200, [
+        'theme' => $prefs['theme'],
+        'bookmark_date_display' => $prefs['date_format'],
+        'bookmark_link_target' => $prefs['open_in'] === 'new' ? '_blank' : '_self',
+        'tag_search' => $prefs['tag_search'],
+        'enable_sharing' => $prefs['enable_sharing'],
+        'enable_public_sharing' => $prefs['enable_public_sharing'],
+        'enable_favicons' => $prefs['fetch_favicons'],
+        'display_url' => $prefs['show_url'],
+        'permanent_notes' => $prefs['show_notes'],
+        'search_preferences' => [
+            'sort' => $search['sort'],
+            'shared' => $search['shared'],
+            'unread' => $search['is_read'] === null ? 'off' : ($search['is_read'] === 0 ? 'on' : 'off'),
+        ],
+    ]);
 }
 
 if (str_starts_with($path, '/api/bookmarks')) {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
+
+    if ($method === 'GET' && $path === '/api/bookmarks/archived') {
+        $limit = max(1, min(500, (int) ($_GET['limit'] ?? 100)));
+        $offset = max(0, (int) ($_GET['offset'] ?? 0));
+        $filters = ['archived' => 'archived'];
+        apiEnvelope(apiBaseUrl() . '/api/bookmarks/archived',
+            BookmarkRepository::countFor($pdo, $user['id'], $filters), $limit, $offset,
+            array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters, $limit, $offset)));
+    }
+
+    if ($method === 'GET' && $path === '/api/bookmarks/check') {
+        $url = (string) ($_GET['url'] ?? '');
+        if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+            jsonError(400, 'invalid_input', 'A valid url parameter is required.');
+        }
+        $found = BookmarkRepository::findByUrl($pdo, $user['id'], $url);
+        $prefs = UserSettings::getDisplay($pdo, $user['id']);
+        apiJson(200, [
+            'bookmark' => $found === null ? null : apiResource(BookmarkRepository::findById($pdo, (int) $found['id'], $user['id'])),
+            'metadata' => MetadataFetcher::fetch($url),
+            'auto_tags' => AutoTagging::apply(AutoTagging::parse($prefs['auto_tagging']), $url, []),
+        ]);
+    }
 
     if ($method === 'GET' && $path === '/api/bookmarks') {
         $filters = [];
@@ -1113,35 +1316,72 @@ if (str_starts_with($path, '/api/bookmarks')) {
         if (($_GET['untagged'] ?? '') === '1') {
             $filters['untagged'] = true;
         }
+        foreach (['added_since', 'modified_since'] as $key) {
+            if (!empty($_GET[$key]) && ($ts = strtotime((string) $_GET[$key])) !== false) {
+                $filters[$key] = date('Y-m-d H:i:s', $ts);
+            }
+        }
+        if (ctype_digit((string) ($_GET['bundle'] ?? ''))) {
+            $bundle = BundleRepository::findById($pdo, (int) $_GET['bundle'], $user['id']);
+            if ($bundle !== null) {
+                $filters = array_merge($filters, BundleRepository::filtersFrom($bundle));
+            }
+        }
         // Bounded pages: default 100, max 500 (avoid dumping whole collections).
         $limit = max(1, min(500, (int) ($_GET['limit'] ?? 100)));
         $offset = max(0, (int) ($_GET['offset'] ?? 0));
-        apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters, $limit, $offset)));
+        apiEnvelope(apiBaseUrl() . '/api/bookmarks',
+            BookmarkRepository::countFor($pdo, $user['id'], $filters), $limit, $offset,
+            array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters, $limit, $offset)));
     }
 
     if ($method === 'POST' && $path === '/api/bookmarks') {
-        $body = apiBody();
+        $body = apiNormalizeBody(apiBody());
+        if (empty($body['title']) || empty($body['description'])) {
+            if (($_GET['disable_scraping'] ?? '') !== '1') {
+                $meta = MetadataFetcher::fetch((string) ($body['url'] ?? ''));
+                $body['title'] ??= $meta['title'] ?? '';
+                $body['description'] ??= $meta['description'] ?? '';
+            }
+        }
         [$data, $error] = BookmarkRepository::validate($body);
         if ($error !== null) {
             jsonError(400, 'invalid_input', $error);
         }
-        if (BookmarkRepository::findByUrl($pdo, $user['id'], $data['url']) !== null) {
-            jsonError(409, 'conflict', 'URL already saved.');
-        }
         try {
             $prefs = UserSettings::getDisplay($pdo, $user['id']);
-            $id = BookmarkRepository::create($pdo, $user['id'], $data, null, AutoTagging::parse($prefs['auto_tagging']));
+            $existing = BookmarkRepository::findByUrl($pdo, $user['id'], $data['url']);
+            if ($existing !== null) {
+                // Linkding behavior: posting an existing URL updates it instead of erroring.
+                $id = (int) $existing['id'];
+                $status = 200;
+                BookmarkRepository::update($pdo, $id, $user['id'], $data);
+            } else {
+                $id = BookmarkRepository::create($pdo, $user['id'], $data, null, AutoTagging::parse($prefs['auto_tagging']));
+                $status = 201;
+            }
+            if (array_key_exists('is_archived', $body)) {
+                BookmarkRepository::setArchived($pdo, $id, $user['id'], (bool) $body['is_archived']);
+            }
             $wantShared = array_key_exists('shared', $body) ? (bool) $body['shared'] : $prefs['shared_by_default'];
             if ($wantShared && $prefs['enable_sharing'] && $prefs['enable_public_sharing']) {
-                ShareRepository::create($pdo, $id);
+                if (!ShareRepository::hasActive($pdo, $id)) {
+                    ShareRepository::create($pdo, $id);
+                }
             }
         } catch (Throwable $e) {
-            if ((string) $e->getCode() === '23000') {
-                jsonError(409, 'conflict', 'URL already saved.');
-            }
             jsonError(500, 'server_error', 'Something went wrong.');
         }
-        apiJson(201, apiResource(BookmarkRepository::findById($pdo, $id, $user['id'])));
+        apiJson($status, apiResource(BookmarkRepository::findById($pdo, $id, $user['id'])));
+    }
+
+    if ($method === 'POST' && preg_match('#^/api/bookmarks/(\d+)/(archive|unarchive)$#', $path, $am)) {
+        $id = (int) $am[1];
+        if (BookmarkRepository::findById($pdo, $id, $user['id']) === null) {
+            jsonError(404, 'not_found', 'Bookmark not found.');
+        }
+        BookmarkRepository::setArchived($pdo, $id, $user['id'], $am[2] === 'archive');
+        apiJson(200, apiResource(BookmarkRepository::findById($pdo, $id, $user['id'])));
     }
 
     if (preg_match('#^/api/bookmarks/(\d+)$#', $path, $m)) {
@@ -1153,8 +1393,11 @@ if (str_starts_with($path, '/api/bookmarks')) {
         if ($method === 'GET') {
             apiJson(200, apiResource($bookmark));
         }
-        if ($method === 'PATCH') {
-            $body = apiBody();
+        if ($method === 'PATCH' || $method === 'PUT') {
+            $body = apiNormalizeBody(apiBody());
+            if ($method === 'PUT' && empty($body['url'])) {
+                jsonError(400, 'invalid_input', 'PUT requires a url.');
+            }
             $merged = [
                 'url' => $body['url'] ?? $bookmark['url'],
                 'title' => $body['title'] ?? $bookmark['title'],
@@ -1173,6 +1416,9 @@ if (str_starts_with($path, '/api/bookmarks')) {
             }
             try {
                 BookmarkRepository::update($pdo, $id, $user['id'], $data);
+                if (array_key_exists('is_archived', $body)) {
+                    BookmarkRepository::setArchived($pdo, $id, $user['id'], (bool) $body['is_archived']);
+                }
                 if (array_key_exists('shared', $body)) {
                     $prefs = UserSettings::getDisplay($pdo, $user['id']);
                     if ($prefs['enable_sharing'] && $prefs['enable_public_sharing']) {

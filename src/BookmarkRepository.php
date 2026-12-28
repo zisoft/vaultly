@@ -262,6 +262,14 @@ final class BookmarkRepository
                         WHERE bt2.bookmark_id = b.id AND t2.name = :exc' . $i . ')';
             $params['exc' . $i] = $tag;
         }
+        if (!empty($filters['added_since'])) {
+            $sql .= ' AND b.created_at > :added_since';
+            $params['added_since'] = $filters['added_since'];
+        }
+        if (!empty($filters['modified_since'])) {
+            $sql .= ' AND b.updated_at > :modified_since';
+            $params['modified_since'] = $filters['modified_since'];
+        }
         return $sql;
     }
 
