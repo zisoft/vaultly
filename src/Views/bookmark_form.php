@@ -11,7 +11,12 @@
     <label>Title <input name="title" value="<?= htmlspecialchars($values['title'] ?? '') ?>"></label>
     <label>Description <textarea name="description"><?= htmlspecialchars($values['description'] ?? '') ?></textarea></label>
     <label>Notes <textarea name="notes"><?= htmlspecialchars($values['notes'] ?? '') ?></textarea></label>
-    <label>Tags (comma separated) <input name="tags" value="<?= htmlspecialchars($values['tags'] ?? '') ?>"></label>
+    <label>Tags (comma separated) <input name="tags" list="tag-suggestions" value="<?= htmlspecialchars($values['tags'] ?? '') ?>"></label>
+    <datalist id="tag-suggestions">
+        <?php foreach ($tagSuggestions ?? [] as $suggestion): ?>
+            <option value="<?= htmlspecialchars($suggestion) ?>">
+        <?php endforeach; ?>
+    </datalist>
     <label class="checkbox"><input type="checkbox" name="is_read" value="1" <?= !empty($values['is_read']) ? 'checked' : '' ?>> Read</label>
     <?php if (!empty($sharing_enabled)): ?>
     <label class="checkbox"><input type="checkbox" name="shared" value="1" <?= !empty($values['shared']) ? 'checked' : '' ?>> Share</label>

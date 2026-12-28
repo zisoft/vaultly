@@ -728,7 +728,7 @@ if ($method === 'GET' && $path === '/bookmarks/new') {
             $values[$key] = substr($_GET[$key], 0, $key === 'url' ? 2048 : 255);
         }
     }
-    render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks', 'values' => $values, 'error' => null, 'csrf' => Auth::csrfToken(), 'sharing_enabled' => $prefs['enable_sharing'], 'bookmarklet' => ($_GET['bookmarklet'] ?? '') === '1']);
+    render('bookmark_form.php', ['tagSuggestions' => array_column(BookmarkRepository::tagsForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']), 'name'), 'bookmark' => null, 'action' => '/bookmarks', 'values' => $values, 'error' => null, 'csrf' => Auth::csrfToken(), 'sharing_enabled' => $prefs['enable_sharing'], 'bookmarklet' => ($_GET['bookmarklet'] ?? '') === '1']);
     exit;
 }
 
@@ -736,7 +736,7 @@ if ($method === 'POST' && $path === '/bookmarks') {
     $user = requireUser();
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $showForm = static function (?string $error, int $status = 200) use ($pdo, $user): void {
-        render('bookmark_form.php', ['bookmark' => null, 'action' => '/bookmarks',
+        render('bookmark_form.php', ['tagSuggestions' => array_column(BookmarkRepository::tagsForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']), 'name'), 'bookmark' => null, 'action' => '/bookmarks',
             'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken(),
             'sharing_enabled' => UserSettings::getDisplay($pdo, $user['id'])['enable_sharing']], $status);
         exit;
@@ -792,7 +792,7 @@ if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)/edit$#', $path, $m)) {
         render('not_found.php', [], 404);
         exit;
     }
-    render('bookmark_form.php', ['bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
+    render('bookmark_form.php', ['tagSuggestions' => array_column(BookmarkRepository::tagsForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']), 'name'), 'bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
         'values' => array_merge(bookmarkFromRow($bookmark), ['shared' => ShareRepository::hasActive(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1])]), 'error' => null, 'csrf' => Auth::csrfToken(),
         'sharing_enabled' => UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['enable_sharing']]);
     exit;
@@ -807,7 +807,7 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) 
         exit;
     }
     $showForm = static function (?string $error, int $status = 200) use ($bookmark, $m, $pdo, $user): void {
-        render('bookmark_form.php', ['bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
+        render('bookmark_form.php', ['tagSuggestions' => array_column(BookmarkRepository::tagsForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']), 'name'), 'bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
             'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken(),
             'sharing_enabled' => UserSettings::getDisplay($pdo, $user['id'])['enable_sharing']], $status);
         exit;
