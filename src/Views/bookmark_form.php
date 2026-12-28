@@ -11,12 +11,12 @@
     <label>Title <input name="title" value="<?= htmlspecialchars($values['title'] ?? '') ?>"></label>
     <label>Description <textarea name="description"><?= htmlspecialchars($values['description'] ?? '') ?></textarea></label>
     <label>Notes <textarea name="notes"><?= htmlspecialchars($values['notes'] ?? '') ?></textarea></label>
-    <label>Tags (comma separated) <input name="tags" list="tag-suggestions" value="<?= htmlspecialchars($values['tags'] ?? '') ?>"></label>
-    <datalist id="tag-suggestions">
-        <?php foreach ($tagSuggestions ?? [] as $suggestion): ?>
-            <option value="<?= htmlspecialchars($suggestion) ?>">
-        <?php endforeach; ?>
-    </datalist>
+    <label>Tags (comma separated)
+        <span class="tag-input-wrap">
+            <input name="tags" id="tags-input" value="<?= htmlspecialchars($values['tags'] ?? '') ?>" autocomplete="off">
+            <ul class="tag-suggest" id="tag-suggest" hidden></ul>
+        </span>
+    </label>
     <label class="checkbox"><input type="checkbox" name="is_read" value="1" <?= !empty($values['is_read']) ? 'checked' : '' ?>> Read</label>
     <?php if (!empty($sharing_enabled)): ?>
     <label class="checkbox"><input type="checkbox" name="shared" value="1" <?= !empty($values['shared']) ? 'checked' : '' ?>> Share</label>
@@ -27,6 +27,43 @@
 <script>
 // Fetch title/description in the background when the URL changes; warn on duplicates.
 var EXCLUDE_ID = <?= $bookmark === null ? 'null' : (int) $bookmark['id'] ?>;
+var TAG_SUGGESTIONS = <?= json_encode($tagSuggestions ?? []) ?>;
+(function () {
+    var input = document.getElementById('tags-input');
+    var box = document.getElementById('tag-suggest');
+    if (!input || !box) return;
+    function currentToken() {
+        var pos = input.selectionStart || input.value.length;
+        var start = input.value.lastIndexOf(',', pos - 1) + 1;
+        return { start: start, token: input.value.slice(start, pos) };
+    }
+    function render() {
+        var { start, token } = currentToken();
+        var needle = token.trim().toLowerCase();
+        var matches = needle === '' ? [] : TAG_SUGGESTIONS.filter(function (t) {
+            return t.toLowerCase().startsWith(needle) && !input.value.split(',').map(function (x) { return x.trim().toLowerCase(); }).includes(t.toLowerCase());
+        }).slice(0, 8);
+        box.innerHTML = '';
+        matches.forEach(function (tag) {
+            var li = document.createElement('li');
+            li.textContent = tag;
+            li.addEventListener('mousedown', function (e) {
+                e.preventDefault();
+                var before = input.value.slice(0, start);
+                var after = input.value.slice(input.selectionStart || input.value.length);
+                input.value = before + tag + ', ' + after.trimStart();
+                input.focus();
+                box.hidden = true;
+            });
+            box.appendChild(li);
+        });
+        box.hidden = matches.length === 0;
+    }
+    input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    input.addEventListener('blur', function () { setTimeout(function () { box.hidden = true; }, 150); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.hidden = true; });
+})();
 (function () {
     var urlInput = document.querySelector('input[name="url"]');
     var titleInput = document.querySelector('input[name="title"]');

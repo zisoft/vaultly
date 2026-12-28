@@ -70,6 +70,11 @@ input, select, textarea { padding: .55rem .7rem; border: 1px solid var(--border)
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 textarea { min-height: 5rem; }
 .checkbox { display: flex; gap: .5rem; align-items: center; }
+.tag-input-wrap { position: relative; display: block; }
+.tag-input-wrap input { width: 100%; }
+.tag-suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin: .25rem 0 0; padding: 0; list-style: none; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); max-height: 12rem; overflow-y: auto; }
+.tag-suggest li { padding: .5rem .7rem; cursor: pointer; }
+.tag-suggest li:hover { background: var(--border); }
 form.inline { display: inline; }
 .card { max-width: 28rem; margin: 3rem auto; border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
 .error { color: var(--danger); }
