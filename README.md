@@ -122,6 +122,9 @@ APP_URL=http://localhost:8080
 
 ## REST API
 
+Endpoints live under `/api/v1/...`; the unversioned form `/api/...` is an
+identical alias, so `/api/bookmarks` and `/api/v1/bookmarks` both work.
+
 Create a token in Settings → API tokens (shown exactly once), then:
 
 ```sh

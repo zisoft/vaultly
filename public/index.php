@@ -33,6 +33,10 @@ use Vaultly\UserRepository;
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+// Unversioned /api/... is an alias of /api/v1/... — both stay live.
+if (str_starts_with($path, '/api/v1/')) {
+    $path = '/api/' . substr($path, strlen('/api/v1/'));
+}
 
 // Production hardening: never display PHP errors, force HTTPS, send HSTS.
 $bootConfig = Config::load(dirname(__DIR__));
@@ -174,7 +178,7 @@ function jsonError(int $status, string $code, string $message): void
 }
 
 // Health check: no session needed.
-if ($method === 'GET' && $path === '/api/v1/health') {
+if ($method === 'GET' && $path === '/api/health') {
     try {
         Database::pdo(Config::load(dirname(__DIR__)))->query('SELECT 1');
         header('Content-Type: application/json; charset=utf-8');
@@ -1061,7 +1065,7 @@ function apiResource(array $row): array
     ];
 }
 
-if ($method === 'GET' && $path === '/api/v1/check') {
+if ($method === 'GET' && $path === '/api/check') {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
     $url = (string) ($_GET['url'] ?? '');
@@ -1076,17 +1080,17 @@ if ($method === 'GET' && $path === '/api/v1/check') {
     apiJson(200, apiResource($bookmark));
 }
 
-if ($method === 'GET' && $path === '/api/v1/tags') {
+if ($method === 'GET' && $path === '/api/tags') {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
     apiJson(200, BookmarkRepository::tagsForUser($pdo, $user['id']));
 }
 
-if (str_starts_with($path, '/api/v1/bookmarks')) {
+if (str_starts_with($path, '/api/bookmarks')) {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
 
-    if ($method === 'GET' && $path === '/api/v1/bookmarks') {
+    if ($method === 'GET' && $path === '/api/bookmarks') {
         $filters = [];
         if (trim((string) ($_GET['q'] ?? '')) !== '') {
             $filters['q'] = trim((string) $_GET['q']);
@@ -1115,7 +1119,7 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         apiJson(200, array_map('apiResource', BookmarkRepository::listFor($pdo, $user['id'], $filters, $limit, $offset)));
     }
 
-    if ($method === 'POST' && $path === '/api/v1/bookmarks') {
+    if ($method === 'POST' && $path === '/api/bookmarks') {
         $body = apiBody();
         [$data, $error] = BookmarkRepository::validate($body);
         if ($error !== null) {
@@ -1140,7 +1144,7 @@ if (str_starts_with($path, '/api/v1/bookmarks')) {
         apiJson(201, apiResource(BookmarkRepository::findById($pdo, $id, $user['id'])));
     }
 
-    if (preg_match('#^/api/v1/bookmarks/(\d+)$#', $path, $m)) {
+    if (preg_match('#^/api/bookmarks/(\d+)$#', $path, $m)) {
         $id = (int) $m[1];
         $bookmark = BookmarkRepository::findById($pdo, $id, $user['id']);
         if ($bookmark === null) {
