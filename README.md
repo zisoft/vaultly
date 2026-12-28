@@ -135,49 +135,72 @@ APP_URL=http://localhost:8080
 
 ## REST API
 
-Endpoints live under `/api/v1/...`; the unversioned form `/api/...` is an
-identical alias, so `/api/bookmarks` and `/api/v1/bookmarks` both work.
+The API follows [Linkding's API](https://linkding.link/api/) closely, so
+clients written for Linkding mostly work unchanged. Endpoints live under
+`/api/v1/...`; the unversioned form `/api/...` is an identical alias, and
+trailing slashes are accepted.
 
-Create a token in Settings → API tokens (shown exactly once), then:
+Create a token in Settings → API tokens (shown exactly once). Pass it as
+`Authorization: Token <token>` (or `Bearer <token>` — both are accepted):
 
 ```sh
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/bookmarks
+curl -H "Authorization: Token $TOKEN" http://localhost:8080/api/bookmarks/
 ```
 
-**Create a bookmark** (`POST /api/v1/bookmarks`, JSON body — only `url` is
-required):
+List responses use the envelope `{count, next, previous, results}` with
+`?limit=` (default 100) and `?offset=` pagination. Bookmark resources carry
+both Vaultly's fields (`is_read`, `tags`, `created_at`, `updated_at`) and
+Linkding's (`unread`, `tag_names`, `date_added`, `date_modified`); input
+accepts either spelling.
+
+**Endpoints**
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/bookmarks/` | List (filters below) |
+| GET | `/api/bookmarks/archived/` | List archived only |
+| GET | `/api/bookmarks/check/?url={url}` | `{bookmark, metadata, auto_tags}` — `bookmark` is `null` when not saved |
+| GET | `/api/bookmarks/{id}/` | Retrieve |
+| POST | `/api/bookmarks/` | Create (see below) |
+| PUT, PATCH | `/api/bookmarks/{id}/` | Update (PUT requires `url`) |
+| POST | `/api/bookmarks/{id}/archive/` , `…/unarchive/` | Archive / unarchive |
+| DELETE | `/api/bookmarks/{id}/` | Delete |
+| GET, POST | `/api/tags/`, `/api/tags/{id}/` | Tag list / create / retrieve / delete |
+| GET, POST | `/api/bundles/`, `/api/bundles/{id}/` | Bundle CRUD (`name`, `search`, `any_tags`, `all_tags`, `excluded_tags`, `order`) |
+| GET | `/api/user/profile/` | User preferences |
+| GET | `/api/health` | Liveness check |
+
+**List filters:** `q` (search phrase), `tag`, `is_read=0|1`, `shared=all|shared|not_shared`,
+`sort=newest|oldest|title`, `archived=active|archived|all`, `untagged=1`,
+`added_since` / `modified_since` (ISO 8601), `bundle={id}` (apply a bundle's
+filter criteria).
+
+**Create a bookmark** (`POST /api/bookmarks/`, JSON — only `url` is required):
 
 ```sh
-curl -X POST http://localhost:8080/api/v1/bookmarks \
-  -H "Authorization: Bearer $TOKEN" \
+curl -X POST http://localhost:8080/api/bookmarks/ \
+  -H "Authorization: Token $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://example.com/article",
     "title": "An interesting article",
     "description": "Optional summary",
     "notes": "Optional private notes",
-    "tags": ["reading", "tech"],
-    "is_read": false,
-    "shared": false
+    "unread": false,
+    "shared": false,
+    "tag_names": ["reading", "tech"]
   }'
 ```
 
-`tags` accepts an array or a comma-separated string. `shared: true` creates a
-public share link (if sharing is enabled). Responses: `201` with the created
-bookmark, `409` if the URL is already saved, `400` for invalid input.
+Like Linkding, posting a URL that is already saved silently updates the
+existing bookmark instead of erroring (use `/check` first if you want to
+distinguish). If `title` or `description` is missing, metadata is scraped
+from the website unless `?disable_scraping=1` is passed. `shared: true`
+creates a public share link (if sharing is enabled). Responses: `201` when
+created, `200` when an existing bookmark was updated, `400` for invalid input.
 
-**Update a bookmark** (`PATCH /api/v1/bookmarks/{id}`) accepts the same fields
-as a partial update — only the fields you send are changed.
-
-Endpoints: `GET/POST /api/v1/bookmarks`, `GET/PATCH/DELETE
-/api/v1/bookmarks/{id}`, `GET /api/v1/tags`, `GET /api/v1/health`,
-`GET /api/v1/check?url={url}`. The check endpoint returns `200` with the
-bookmark's data if the URL is already saved for your account, `404` if not.
-Query filters: `?tag=`, `?q=`, `?is_read=0|1`, `?shared=`, `?sort=`,
-`?archived=active|archived|all`, `?untagged=1`. The list is paged:
-`?limit=` (default 100, max 500) and `?offset=` (default 0) — page through
-until a response comes back shorter than the limit. Errors use the shape
-`{"error": {"code": "...", "message": "..."}}`.
+Errors use the shape `{"error": {"code": "...", "message": "..."}}` with
+semantic status codes (`400`, `401`, `403`, `404`, `409`, `500`).
 
 ## Security notes
 
