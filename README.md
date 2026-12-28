@@ -74,6 +74,19 @@ consider Linkding first; Vaultly exists for everyone else.
    schema, and redirects you to the login page.
 5. Log in and import your existing bookmarks from Settings → Import.
 
+### Upgrading an existing install
+
+Unpack the new release over the old files (`.env` and `storage/` survive a
+plain overwrite), then apply pending schema changes:
+
+```sh
+php scripts/migrate.php   # or: make migrate
+```
+
+Migrations live in `database/migrations/` and are applied once each, in
+order, recorded in a `schema_migrations` table. Fresh installs get the full
+schema from the installer and need no migration run.
+
 ### Apache
 
 The shipped `public/.htaccess` rewrites all requests to `index.php`. If your
