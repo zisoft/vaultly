@@ -502,11 +502,11 @@ if ($method === 'GET' && $path === '/bookmarks') {
     }
     $filters['sort'] ??= 'newest';
     $filters['shared'] ??= 'all';
-    renderBookmarkList($pdo, $user, $filters, max(1, (int) ($_GET['page'] ?? 1)));
+    renderBookmarkList($pdo, $user, $filters, max(1, (int) ($_GET['page'] ?? 1)), null, $rawQ);
     exit;
 }
 
-function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?int $activeBundle = null): void
+function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?int $activeBundle = null, ?string $rawQ = null): void
 {
     $perPage = UserSettings::getDisplay($pdo, $user['id'])['per_page'];
     $total = BookmarkRepository::countFor($pdo, $user['id'], $filters);
