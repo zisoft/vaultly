@@ -442,6 +442,7 @@ if ($method === 'GET' && $path === '/bookmarks') {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $filters = [];
     $q = trim((string) ($_GET['q'] ?? ''));
+    $rawQ = $q; // kept for redisplay: #tag tokens are parsed out of $q below
     // #tag tokens in the search box become tag filters; the rest stays text search.
     if (preg_match_all('/#([\p{L}\p{N}_-]+)/u', $q, $m)) {
         $filters['tags'] = $m[1];
@@ -512,7 +513,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
     $pages = max(1, (int) ceil($total / $perPage));
     $page = min($page, $pages);
     $displayFilters = [
-        'q' => $filters['q'] ?? '', 'tags' => $filters['tags'] ?? [],
+        'q' => $filters['q'] ?? '', 'raw_q' => $rawQ, 'tags' => $filters['tags'] ?? [],
         'is_read' => isset($filters['is_read']) ? (string) $filters['is_read'] : '',
         'sort' => $filters['sort'] ?? 'newest', 'shared' => $filters['shared'] ?? 'all', 'page' => $page,
         'archived' => $filters['archived'] ?? 'active', 'untagged' => !empty($filters['untagged']) ? '1' : '',
@@ -559,6 +560,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         'prefs' => UserSettings::getDisplay($pdo, $user['id']),
         'back' => $back,
         'filters' => $displayFilters,
+        'raw_q' => $rawQ,
         'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
         'bundles' => BundleRepository::listForUser($pdo, $user['id']),
         'active_bundle' => $activeBundle,

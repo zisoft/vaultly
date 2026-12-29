@@ -6,7 +6,7 @@
         <div class="search-area">
         <form method="get" action="/bookmarks" class="search-row">
             <div class="search-input-group">
-                <input type="search" name="q" id="search-input" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['q'] ?? '') ?>" autocomplete="off">
+                <input type="search" name="q" id="search-input" placeholder="Search for words or #tags" value="<?= htmlspecialchars($filters['raw_q'] ?? $filters['q'] ?? '') ?>" autocomplete="off">
                 <div class="search-suggest" id="search-suggest" hidden></div>
                 <?php if (!empty($filters['tags'])): ?>
                     <?php foreach ($filters['tags'] as $tag): ?>
@@ -254,6 +254,9 @@
         box.hidden = items.length === 0;
     }
     function update() {
+        // Drop any previous selection immediately: Enter must submit the typed
+        // query, not a stale suggestion from the previous render.
+        active = -1; items = [];
         var q = input.value.trim();
         if (q === '') {
             render([{ title: 'Recent searches', entries: recent().slice(0, 5).map(function (term) {
@@ -261,6 +264,7 @@
             }) }]);
             return;
         }
+        box.hidden = true;
         clearTimeout(timer);
         timer = setTimeout(function () {
             fetch('/bookmarks/suggest?q=' + encodeURIComponent(q))
