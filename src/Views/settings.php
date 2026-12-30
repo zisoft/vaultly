@@ -96,12 +96,10 @@
     <p><small>Automatically adds tags to bookmarks based on predefined rules. Each line is a single rule that maps a URL to one or more tags. For example:</small></p>
     <p><code>youtube.com video</code><br><code>reddit.com/r/Music music reddit</code></p>
 
-    <fieldset>
-        <legend>Favicons</legend>
-        <label class="checkbox"><input type="radio" name="favicon_mode" value="local" <?= ($prefs['favicon_mode'] ?? 'local') === 'local' ? 'checked' : '' ?>> Local cache (recommended) — downloaded once and cached on this server</label>
-        <label class="checkbox"><input type="radio" name="favicon_mode" value="fallback" <?= ($prefs['favicon_mode'] ?? '') === 'fallback' ? 'checked' : '' ?>> Local cache, with DuckDuckGo fallback — higher hit rate, but your browser contacts a third party for misses</label>
-        <label class="checkbox"><input type="radio" name="favicon_mode" value="none" <?= ($prefs['favicon_mode'] ?? '') === 'none' ? 'checked' : '' ?>> None — no favicons</label>
-    </fieldset>
+    <h2>Favicons</h2>
+    <label class="checkbox"><input type="radio" name="favicon_mode" value="local" <?= ($prefs['favicon_mode'] ?? 'local') === 'local' ? 'checked' : '' ?>> Local cache (recommended) — downloaded once and cached on this server</label>
+    <label class="checkbox"><input type="radio" name="favicon_mode" value="fallback" <?= ($prefs['favicon_mode'] ?? '') === 'fallback' ? 'checked' : '' ?>> Local cache, with DuckDuckGo fallback — higher hit rate, but your browser contacts a third party for misses</label>
+    <label class="checkbox"><input type="radio" name="favicon_mode" value="none" <?= ($prefs['favicon_mode'] ?? '') === 'none' ? 'checked' : '' ?>> None — no favicons</label>
 
     <button type="submit" class="btn btn-primary">Save</button>
 </form>
