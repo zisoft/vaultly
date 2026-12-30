@@ -114,6 +114,9 @@ final class FaviconFetcher
         if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
             return 'webp';
         }
+        if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+            return 'jpg';
+        }
         // SVG favicons are deliberately rejected: script in an SVG can run
         // when opened directly, and raster formats cover the common cases.
         return null;

@@ -713,7 +713,7 @@ if ($method === 'GET' && preg_match('#^/favicons/(\d+)/(.+)$#', $path, $m)) {
         render('not_found.php', [], 404);
         exit;
     }
-    $types = ['ico' => 'image/x-icon', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'];
+    $types = ['ico' => 'image/x-icon', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'jpg' => 'image/jpeg'];
     header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
     header('X-Content-Type-Options: nosniff');
     header('Cache-Control: private, max-age=86400');
