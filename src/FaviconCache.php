@@ -25,6 +25,18 @@ final class FaviconCache
     }
 
     /** Local web path for the host's favicon, fetching and caching on first use. */
+    /** True when a favicon file is already cached (miss markers do not count). */
+    public static function has(int $userId, string $host): bool
+    {
+        $key = md5(strtolower(trim($host)));
+        foreach (glob(self::dir($userId) . '/' . $key . '.*') ?: [] as $file) {
+            if (!str_ends_with($file, '.miss')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Cache-only lookup: never fetch during render (that blocks the page). */
     public static function url(int $userId, string $host, string $mode): ?string
     {

@@ -525,7 +525,13 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
     $bookmarks = BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage);
     $faviconMode = UserSettings::get($pdo, $user['id'])['favicon_mode'];
     foreach ($bookmarks as &$b) {
-        $b['favicon'] = FaviconCache::url($user['id'], (string) (parse_url($b['url'], PHP_URL_HOST) ?? ''), $faviconMode);
+        $host = (string) (parse_url($b['url'], PHP_URL_HOST) ?? '');
+        // Local mode: only show already-cached favicons; misses get a
+        // placeholder and are fetched in the background by /favicons/warm.
+        $b['favicon'] = $faviconMode === 'local' && !FaviconCache::has($user['id'], $host)
+            ? null
+            : FaviconCache::url($user['id'], $host, $faviconMode);
+        $b['favicon_missing'] = $faviconMode === 'local' && $b['favicon'] === null && $host !== '';
     }
     unset($b);
     // Preserve the current filter state so entry actions return to the same view.
@@ -663,6 +669,36 @@ if ($method === 'POST' && $path === '/settings/password') {
     $_SESSION['csrf'] = bin2hex(random_bytes(32)); // rotate CSRF with the session
     render('password_change.php', ['error' => null, 'done' => true]);
     exit;
+}
+
+if ($method === 'POST' && $path === '/favicons/warm') {
+    $user = requireUser();
+    $body = json_decode((string) file_get_contents('php://input'), true) ?: [];
+    if (!Auth::validateCsrf($body['csrf'] ?? null)) {
+        jsonError(403, 'forbidden', 'Invalid CSRF token.');
+    }
+    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
+    if (UserSettings::get($pdo, $user['id'])['favicon_mode'] !== 'local') {
+        jsonError(400, 'invalid_input', 'Warm-up only applies to local favicon mode.');
+    }
+    $hosts = array_slice(array_values(array_filter(array_map(
+        static fn($h) => is_string($h) ? strtolower(trim($h)) : null,
+        (array) ($body['hosts'] ?? [])
+    ))), 0, 20);
+    // Time-boxed: fetch as many as possible, the client retries the rest.
+    $deadline = microtime(true) + 8;
+    $cached = [];
+    $processed = [];
+    foreach ($hosts as $host) {
+        if ($host === '' || microtime(true) > $deadline) {
+            break;
+        }
+        $processed[] = $host;
+        if (FaviconCache::ensure($user['id'], $host) !== null) {
+            $cached[] = $host;
+        }
+    }
+    apiJson(200, ['cached' => $cached, 'processed' => $processed]);
 }
 
 if ($method === 'GET' && preg_match('#^/favicons/(\d+)/(.+)$#', $path, $m)) {

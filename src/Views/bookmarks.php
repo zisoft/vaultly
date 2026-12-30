@@ -79,6 +79,8 @@
                     <input type="checkbox" class="bulk-checkbox" name="ids[]" value="<?= (int) $b['id'] ?>" form="bulk-bar">
                     <?php if (($b['favicon'] ?? null) !== null): ?>
                         <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="<?= ($prefs['favicon_mode'] ?? 'local') === 'fallback' ? "if(!this.dataset.fb){this.dataset.fb=1;this.src='https://icons.duckduckgo.com/ip3/" . urlencode($host) . ".ico';}else{this.style.display='none'}" : "this.style.display='none'" ?>">
+                    <?php elseif (!empty($b['favicon_missing'])): ?>
+                        <img class="favicon favicon-placeholder" data-host="<?= htmlspecialchars($host) ?>" data-user-id="<?= (int) $user['id'] ?>" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3Cpath d='M1 8h14M8 1c2.5 2.5 2.5 11.5 0 14-2.5-2.5-2.5-11.5 0-14z' fill='none' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E" alt="">
                     <?php endif; ?>
                     <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>"<?= $prefs['open_in'] === 'new' ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= htmlspecialchars($b['title'] !== '' ? $b['title'] : $b['url']) ?></a>
                 </div>
@@ -216,6 +218,42 @@
         </ul>
     </aside>
 </div>
+<script>
+// Background favicon warm-up: placeholders first, fetch after first paint.
+(function () {
+    var placeholders = Array.prototype.slice.call(document.querySelectorAll('img.favicon-placeholder[data-host]'));
+    if (!placeholders.length) return;
+    var attempted = {}, busy = false;
+    function pending() {
+        return placeholders.filter(function (img) { return !attempted[img.dataset.host]; });
+    }
+    function warm() {
+        var todo = pending();
+        if (!todo.length || busy) return;
+        busy = true;
+        fetch('/favicons/warm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ csrf: '<?= htmlspecialchars($csrf) ?>', hosts: todo.map(function (i) { return i.dataset.host; }) })
+        }).then(function (r) { return r.ok ? r.json() : { cached: [], processed: [] }; })
+        .then(function (data) {
+            (data.processed || []).forEach(function (h) { attempted[h] = true; });
+            (data.cached || []).forEach(function (h) {
+                placeholders.forEach(function (img) {
+                    if (img.dataset.host === h) {
+                        img.classList.remove('favicon-placeholder');
+                        img.src = '/favicons/' + img.dataset.userId + '/' + encodeURIComponent(h);
+                    }
+                });
+            });
+            busy = false;
+            if (pending().length) setTimeout(warm, 1500);
+        }).catch(function () { busy = false; });
+    }
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2000 });
+    else setTimeout(warm, 500);
+})();
+</script>
 <script>
 // Search suggestions: recent searches (cookie) + matching bookmarks.
 (function () {
