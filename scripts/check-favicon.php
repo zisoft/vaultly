@@ -31,7 +31,8 @@ foreach (['https', 'http'] as $scheme) {
     $ctx = stream_context_create(['http' => ['timeout' => 5, 'follow_location' => 0, 'header' => "User-Agent: Mozilla/5.0\r\nAccept: image/*\r\n"]]);
     $fp = @fopen($url, 'rb', false, $ctx);
     if ($fp === false) {
-        echo "{$url}: fopen FAILED (check TLS/CA bundle, network, or firewall)\n";
+        $err = error_get_last();
+        echo "{$url}: fopen FAILED: " . ($err['message'] ?? 'unknown error') . "\n";
         continue;
     }
     $data = stream_get_contents($fp, 262145);
@@ -43,6 +44,25 @@ foreach (['https', 'http'] as $scheme) {
         }
     }
     echo "{$url}: HTTP {$status}, " . strlen((string) $data) . " bytes\n";
+}
+
+// Retry with a full browser-like User-Agent and Accept header, in case the
+// site (e.g. Cloudflare bot protection) rejects the minimal request.
+$ctx = stream_context_create(['http' => ['timeout' => 5, 'follow_location' => 0, 'header' => "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15\r\nAccept: text/html,application/xhtml+xml,image/avif,image/webp,*/*;q=0.8\r\n"]]);
+$fp = @fopen("https://{$host}/favicon.ico", 'rb', false, $ctx);
+if ($fp === false) {
+    $err = error_get_last();
+    echo 'browser-UA retry: fopen FAILED: ' . ($err['message'] ?? 'unknown error') . "\n";
+} else {
+    $data = stream_get_contents($fp, 262145);
+    fclose($fp);
+    $status = 0;
+    foreach ($http_response_header ?? [] as $line) {
+        if (preg_match('#^HTTP/\S+ (\d{3})#', $line, $m)) {
+            $status = (int) $m[1];
+        }
+    }
+    echo "browser-UA retry: HTTP {$status}, " . strlen((string) $data) . " bytes\n";
 }
 
 $result = FaviconFetcher::fetch($host);
