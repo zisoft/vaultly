@@ -14,13 +14,6 @@ use Vaultly\Database;
 
 $config = Config::load($root);
 $pdo = Database::pdo($config);
-// Migration files use SET ... (SELECT ...) statements; buffer results so
-// they do not leave unbuffered queries behind.
-if (defined('Pdo\\Mysql::ATTR_USE_BUFFERED_QUERY')) {
-    $pdo->setAttribute(\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, true);
-} elseif (defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')) {
-    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
-}
 
 $pdo->exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -44,7 +37,11 @@ foreach ($files as $file) {
         // transactional; files must be idempotent (they are).
         foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
             if ($statement !== '') {
-                $pdo->exec($statement);
+                // Drain any result set (e.g. EXECUTE ... SELECT 1) so the next
+                // statement does not hit "unbuffered queries are active".
+                $stmt = $pdo->prepare($statement);
+                $stmt->execute();
+                $stmt->fetchAll();
             }
         }
         $pdo->prepare('INSERT INTO schema_migrations (version) VALUES (:v)')->execute(['v' => $version]);
