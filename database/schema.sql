@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
     sort VARCHAR(20) NOT NULL DEFAULT 'newest',
     is_read TINYINT(1) NULL,
     shared VARCHAR(20) NOT NULL DEFAULT 'all',
-    fetch_favicons TINYINT(1) NOT NULL DEFAULT 1,
+    favicon_mode VARCHAR(20) NOT NULL DEFAULT 'local',
     theme VARCHAR(10) NOT NULL DEFAULT 'auto',
     date_format VARCHAR(10) NOT NULL DEFAULT 'absolute',
     description_layout VARCHAR(10) NOT NULL DEFAULT 'inline',

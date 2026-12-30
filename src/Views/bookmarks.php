@@ -78,7 +78,7 @@
                 <div class="entry-head">
                     <input type="checkbox" class="bulk-checkbox" name="ids[]" value="<?= (int) $b['id'] ?>" form="bulk-bar">
                     <?php if (($b['favicon'] ?? null) !== null): ?>
-                        <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="this.style.display='none'">
+                        <img class="favicon" src="<?= htmlspecialchars($b['favicon']) ?>" alt="" onerror="<?= ($prefs['favicon_mode'] ?? 'local') === 'fallback' ? "if(!this.dataset.fb){this.dataset.fb=1;this.src='https://icons.duckduckgo.com/ip3/" . urlencode($host) . ".ico';}else{this.style.display='none'}" : "this.style.display='none'" ?>">
                     <?php endif; ?>
                     <a class="entry-title" href="<?= htmlspecialchars($b['url']) ?>"<?= $prefs['open_in'] === 'new' ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= htmlspecialchars($b['title'] !== '' ? $b['title'] : $b['url']) ?></a>
                 </div>

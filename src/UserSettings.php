@@ -8,22 +8,22 @@ use PDO;
 
 final class UserSettings
 {
-    /** @return array{sort:string, is_read:int|null, shared:string, fetch_favicons:bool} */
+    /** @return array{sort:string, is_read:int|null, shared:string, favicon_mode:string} */
     public static function get(PDO $pdo, int $userId): array
     {
-        $stmt = $pdo->prepare('SELECT sort, is_read, shared, fetch_favicons FROM user_settings WHERE user_id = :uid');
+        $stmt = $pdo->prepare('SELECT sort, is_read, shared, favicon_mode FROM user_settings WHERE user_id = :uid');
         $stmt->execute(['uid' => $userId]);
         $row = $stmt->fetch();
         return $row === false
-            ? ['sort' => 'newest', 'is_read' => null, 'shared' => 'all', 'fetch_favicons' => true]
-            : ['sort' => $row['sort'], 'is_read' => $row['is_read'] === null ? null : (int) $row['is_read'], 'shared' => $row['shared'], 'fetch_favicons' => (bool) $row['fetch_favicons']];
+            ? ['sort' => 'newest', 'is_read' => null, 'shared' => 'all', 'favicon_mode' => 'local']
+            : ['sort' => $row['sort'], 'is_read' => $row['is_read'] === null ? null : (int) $row['is_read'], 'shared' => $row['shared'], 'favicon_mode' => in_array($row['favicon_mode'], ['local', 'fallback', 'none'], true) ? $row['favicon_mode'] : 'local'];
     }
 
-    /** @return array{fetch_favicons:bool, theme:string, date_format:string, description_layout:string, show_url:bool, show_notes:bool, actions:string[], open_in:string, per_page:int, sticky_pagination:bool, hide_bundles:bool, tag_search:string} */
+    /** @return array{favicon_mode:string, theme:string, date_format:string, description_layout:string, show_url:bool, show_notes:bool, actions:string[], open_in:string, per_page:int, sticky_pagination:bool, hide_bundles:bool, tag_search:string} */
     public static function getDisplay(PDO $pdo, int $userId): array
     {
         $stmt = $pdo->prepare(
-            'SELECT fetch_favicons, theme, date_format, description_layout, show_url, show_notes, actions, open_in,
+            'SELECT favicon_mode, theme, date_format, description_layout, show_url, show_notes, actions, open_in,
                     per_page, sticky_pagination, hide_bundles, tag_search, collapse_side_panel, tag_grouping, auto_tagging,
                     enable_sharing, enable_public_sharing, unread_by_default, shared_by_default
              FROM user_settings WHERE user_id = :uid'
@@ -32,7 +32,7 @@ final class UserSettings
         $row = $stmt->fetch();
         if ($row === false) {
             return [
-                'fetch_favicons' => true, 'theme' => 'auto', 'date_format' => 'absolute',
+                'favicon_mode' => 'local', 'theme' => 'auto', 'date_format' => 'absolute',
                 'description_layout' => 'inline', 'show_url' => false, 'show_notes' => false,
                 'actions' => ['view', 'edit', 'archive', 'remove'], 'open_in' => 'new',
                 'per_page' => 25, 'sticky_pagination' => false, 'hide_bundles' => false, 'tag_search' => 'strict', 'collapse_side_panel' => false, 'tag_grouping' => 'disabled', 'auto_tagging' => '',
@@ -40,7 +40,7 @@ final class UserSettings
             ];
         }
         return [
-            'fetch_favicons' => (bool) $row['fetch_favicons'],
+            'favicon_mode' => in_array($row['favicon_mode'], ['local', 'fallback', 'none'], true) ? $row['favicon_mode'] : 'local',
             'theme' => in_array($row['theme'], ['auto', 'light', 'dark'], true) ? $row['theme'] : 'auto',
             'date_format' => in_array($row['date_format'], ['absolute', 'relative', 'hidden'], true) ? $row['date_format'] : 'absolute',
             'description_layout' => in_array($row['description_layout'], ['inline', 'separate'], true) ? $row['description_layout'] : 'inline',
@@ -62,16 +62,16 @@ final class UserSettings
         ];
     }
 
-    /** @param array{fetch_favicons:bool, theme:string, date_format:string, description_layout:string, show_url:bool, show_notes:bool, actions:string[], open_in:string, per_page:int, sticky_pagination:bool, hide_bundles:bool, tag_search:string} $prefs */
+    /** @param array{favicon_mode:string, theme:string, date_format:string, description_layout:string, show_url:bool, show_notes:bool, actions:string[], open_in:string, per_page:int, sticky_pagination:bool, hide_bundles:bool, tag_search:string} $prefs */
     public static function saveDisplay(PDO $pdo, int $userId, array $prefs): void
     {
         $pdo->prepare(
             'INSERT INTO user_settings
-                (user_id, fetch_favicons, theme, date_format, description_layout, show_url, show_notes, actions, open_in,
+                (user_id, favicon_mode, theme, date_format, description_layout, show_url, show_notes, actions, open_in,
                  per_page, sticky_pagination, hide_bundles, tag_search, collapse_side_panel, tag_grouping, auto_tagging,
                  enable_sharing, enable_public_sharing, unread_by_default, shared_by_default)
              VALUES (:uid, :fav, :theme, :date, :layout, :url, :notes, :actions, :open, :per, :sticky, :hide, :tagsearch, :collapse, :grouping, :autotag, :enableshare, :enablepub, :unreaddef, :shareddef)
-             ON DUPLICATE KEY UPDATE fetch_favicons = VALUES(fetch_favicons), theme = VALUES(theme),
+             ON DUPLICATE KEY UPDATE favicon_mode = VALUES(favicon_mode), theme = VALUES(theme),
                 date_format = VALUES(date_format), description_layout = VALUES(description_layout),
                 show_url = VALUES(show_url), show_notes = VALUES(show_notes), actions = VALUES(actions), open_in = VALUES(open_in),
                 per_page = VALUES(per_page), sticky_pagination = VALUES(sticky_pagination),
@@ -81,7 +81,7 @@ final class UserSettings
                 enable_sharing = VALUES(enable_sharing), enable_public_sharing = VALUES(enable_public_sharing),
                 unread_by_default = VALUES(unread_by_default), shared_by_default = VALUES(shared_by_default)'
         )->execute([
-            'uid' => $userId, 'fav' => $prefs['fetch_favicons'] ? 1 : 0, 'theme' => $prefs['theme'],
+            'uid' => $userId, 'fav' => in_array($prefs['favicon_mode'], ['local', 'fallback', 'none'], true) ? $prefs['favicon_mode'] : 'local', 'theme' => $prefs['theme'],
             'date' => $prefs['date_format'], 'layout' => $prefs['description_layout'],
             'url' => $prefs['show_url'] ? 1 : 0, 'notes' => $prefs['show_notes'] ? 1 : 0,
             'actions' => implode(',', $prefs['actions']), 'open' => $prefs['open_in'],

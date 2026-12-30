@@ -523,9 +523,9 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         'archived' => $filters['archived'] ?? 'active', 'untagged' => !empty($filters['untagged']) ? '1' : '',
     ];
     $bookmarks = BookmarkRepository::listFor($pdo, $user['id'], $filters, $perPage, ($page - 1) * $perPage);
-    $fetchFavicons = UserSettings::get($pdo, $user['id'])['fetch_favicons'];
+    $faviconMode = UserSettings::get($pdo, $user['id'])['favicon_mode'];
     foreach ($bookmarks as &$b) {
-        $b['favicon'] = FaviconCache::url($user['id'], (string) (parse_url($b['url'], PHP_URL_HOST) ?? ''), $fetchFavicons);
+        $b['favicon'] = FaviconCache::url($user['id'], (string) (parse_url($b['url'], PHP_URL_HOST) ?? ''), $faviconMode);
     }
     unset($b);
     // Preserve the current filter state so entry actions return to the same view.
@@ -599,7 +599,7 @@ if ($method === 'POST' && $path === '/settings') {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $actions = array_values(array_intersect(['view', 'edit', 'archive', 'remove'], (array) ($_POST['actions'] ?? [])));
     UserSettings::saveDisplay($pdo, $user['id'], [
-        'fetch_favicons' => ($_POST['fetch_favicons'] ?? '') === '1',
+        'favicon_mode' => in_array($_POST['favicon_mode'] ?? null, ['local', 'fallback', 'none'], true) ? $_POST['favicon_mode'] : 'local',
         'theme' => in_array($_POST['theme'] ?? null, ['auto', 'light', 'dark'], true) ? $_POST['theme'] : 'auto',
         'date_format' => in_array($_POST['date_format'] ?? null, ['absolute', 'relative', 'hidden'], true) ? $_POST['date_format'] : 'absolute',
         'description_layout' => in_array($_POST['description_layout'] ?? null, ['inline', 'separate'], true) ? $_POST['description_layout'] : 'inline',
@@ -1280,7 +1280,7 @@ if ($method === 'GET' && $path === '/api/user/profile') {
         'tag_search' => $prefs['tag_search'],
         'enable_sharing' => $prefs['enable_sharing'],
         'enable_public_sharing' => $prefs['enable_public_sharing'],
-        'enable_favicons' => $prefs['fetch_favicons'],
+        'enable_favicons' => $prefs['favicon_mode'] !== 'none',
         'display_url' => $prefs['show_url'],
         'permanent_notes' => $prefs['show_notes'],
         'search_preferences' => [

@@ -26,9 +26,9 @@ final class FaviconCache
 
     /** Local web path for the host's favicon, fetching and caching on first use. */
     /** Cache-only lookup: never fetch during render (that blocks the page). */
-    public static function url(int $userId, string $host, bool $enabled): ?string
+    public static function url(int $userId, string $host, string $mode): ?string
     {
-        if (!$enabled) {
+        if ($mode === 'none') {
             return null;
         }
         $host = strtolower(trim($host));
