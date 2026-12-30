@@ -21,6 +21,13 @@ final class SafeHttp
             return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
         }
         $ips = gethostbynamel($host) ?: [];
+        // Fall back to direct DNS queries: gethostbynamel() can fail on some
+        // host resolvers even when the host resolves fine.
+        foreach (dns_get_record($host, DNS_A) ?: [] as $rec) {
+            if (($rec['ip'] ?? '') !== '') {
+                $ips[] = $rec['ip'];
+            }
+        }
         foreach (dns_get_record($host, DNS_AAAA) ?: [] as $rec) {
             if (($rec['ipv6'] ?? '') !== '') {
                 $ips[] = $rec['ipv6'];
