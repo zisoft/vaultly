@@ -209,6 +209,21 @@ created, `200` when an existing bookmark was updated, `400` for invalid input.
 Errors use the shape `{"error": {"code": "...", "message": "..."}}` with
 semantic status codes (`400`, `401`, `403`, `404`, `409`, `500`).
 
+## Browser extensions
+
+Because the REST API follows [Linkding's API](https://linkding.link/api/),
+any browser extension built for Linkding works with Vaultly unchanged —
+just point it at your Vaultly instance and use an API token from
+Settings → API tokens.
+
+- **Safari:** [linkding-safari](https://github.com/zisoft/linkding-safari)
+  — save the current page to Vaultly from the Safari toolbar.
+- **Chrome / Firefox / Edge:** use any Linkding extension from the browser
+  extension store and set the server URL to your Vaultly install.
+
+If you build an extension for Vaultly, please open an issue — it will be
+listed here.
+
 ## Security notes
 
 - Passwords are stored with `password_hash()`; API tokens and share links are
