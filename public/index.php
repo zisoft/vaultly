@@ -895,7 +895,13 @@ if ($method === 'POST' && $path === '/bookmarks/bulk') {
             'delete' => BookmarkRepository::delete($pdo, $id, $user['id']),
             'mark_read' => BookmarkRepository::setRead($pdo, $id, $user['id'], true),
             'mark_unread' => BookmarkRepository::setRead($pdo, $id, $user['id'], false),
-            'refresh' => BookmarkRepository::refreshMetadata($pdo, $id, $user['id']),
+            'refresh' => (function () use ($pdo, $id, $user) {
+                BookmarkRepository::refreshMetadata($pdo, $id, $user['id']);
+                $row = BookmarkRepository::findById($pdo, $id, $user['id']);
+                if ($row !== null) {
+                    FaviconCache::invalidate($user['id'], (string) (parse_url($row['url'], PHP_URL_HOST) ?? ''));
+                }
+            })(),
             'add_tags' => BookmarkRepository::addTags($pdo, $id, $user['id'], $tagNames),
             'remove_tags' => BookmarkRepository::removeTags($pdo, $id, $user['id'], $tagNames),
         };

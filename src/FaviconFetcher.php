@@ -31,16 +31,14 @@ final class FaviconFetcher
             if ($html === null) {
                 continue;
             }
-            $href = self::declaredIcon($html, $scheme . '://' . $host);
-            if ($href === null) {
-                continue;
-            }
-            if (!str_starts_with($href, 'data:') && !self::isPublicHost((string) parse_url($href, PHP_URL_HOST))) {
-                continue;
-            }
-            $icon = str_starts_with($href, 'data:') ? self::decodeDataUri($href) : self::download($href);
-            if ($icon !== null && self::detectExt($icon) !== null) {
-                return ['bytes' => $icon, 'ext' => self::detectExt($icon)];
+            foreach (self::declaredIcons($html, $scheme . '://' . $host) as $href) {
+                if (!str_starts_with($href, 'data:') && !self::isPublicHost((string) parse_url($href, PHP_URL_HOST))) {
+                    continue;
+                }
+                $icon = str_starts_with($href, 'data:') ? self::decodeDataUri($href) : self::download($href);
+                if ($icon !== null && self::detectExt($icon) !== null) {
+                    return ['bytes' => $icon, 'ext' => self::detectExt($icon)];
+                }
             }
         }
         return null;
@@ -65,17 +63,31 @@ final class FaviconFetcher
         return SafeHttp::get($url, $maxBytes, 'image/*');
     }
 
-    private static function declaredIcon(string $html, string $base): ?string
+    /** @return string[] declared icon URLs, raster formats first (SVG is rejected) */
+    private static function declaredIcons(string $html, string $base): array
     {
         $doc = new DOMDocument();
         @$doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $raster = [];
+        $other = [];
         foreach ($doc->getElementsByTagName('link') as $el) {
             $rel = strtolower($el->getAttribute('rel'));
-            if ((str_contains($rel, 'icon') || str_contains($rel, 'apple-touch-icon')) && $el->getAttribute('href') !== '') {
-                return self::resolve($el->getAttribute('href'), $base);
+            $href = $el->getAttribute('href');
+            if (!((str_contains($rel, 'icon') || str_contains($rel, 'apple-touch-icon'))) || $href === '') {
+                continue;
+            }
+            $type = strtolower($el->getAttribute('type'));
+            $url = self::resolve($href, $base);
+            if ($url === null) {
+                continue;
+            }
+            if (str_contains($type, 'svg') || str_ends_with(strtolower(parse_url($url, PHP_URL_PATH) ?? ''), '.svg')) {
+                $other[] = $url;
+            } else {
+                $raster[] = $url;
             }
         }
-        return null;
+        return [...$raster, ...$other];
     }
 
     private static function resolve(string $href, string $base): string
