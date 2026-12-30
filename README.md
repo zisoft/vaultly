@@ -40,8 +40,9 @@ consider Linkding first; Vaultly exists for everyone else.
   unread/shared-by-default creation
 - **Bulk edit** — select multiple bookmarks and archive, unarchive, delete,
   mark read/unread, refresh title/description/favicon, or add/remove tags
-- **Favicons** — fetched and cached locally per user (never hotlinked from
-  third parties), toggleable
+- **Favicons** — fetched and cached locally per user, in the background so
+  pages never block on missing icons; three modes in Settings: local cache
+  (default), local cache with DuckDuckGo fallback, or none
 - **Bookmarklet** — a draggable browser button (in Settings) that opens the
   add form prefilled from the current page, with title/description detected
   on the server or in the browser; the window closes itself after saving
@@ -49,7 +50,9 @@ consider Linkding first; Vaultly exists for everyone else.
   touch-sized controls
 - **REST API** (`/api/...`, Linkding-compatible) — `Token`/`Bearer` auth,
   list envelopes, bookmarks/tags/bundles CRUD, check endpoint, archive actions,
-  and a user profile endpoint
+  and a user profile endpoint. Because the API follows Linkding's contract,
+  Linkding-compatible browser extensions work with Vaultly too — including
+  [linkding-safari](https://github.com/zisoft/linkding-safari) for Safari
 - **Accounts** — session login with CSRF protection and brute-force throttling;
   no public self-registration, admins create accounts. Sessions live in MySQL
   with a 30-day sliding expiry, and a password change locks out other devices
