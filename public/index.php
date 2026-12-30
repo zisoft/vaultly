@@ -709,7 +709,7 @@ if ($method === 'GET' && preg_match('#^/favicons/(\d+)/(.+)$#', $path, $m)) {
     }
     // Fetched lazily here, not during list rendering, so pages never block.
     $file = FaviconCache::ensure($user['id'], urldecode($m[2]));
-    if ($file === null || !is_file($file)) {
+    if ($file === null || !is_file($file) || str_ends_with($file, '.miss')) {
         render('not_found.php', [], 404);
         exit;
     }

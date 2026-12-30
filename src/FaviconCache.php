@@ -53,7 +53,9 @@ final class FaviconCache
         $key = md5(strtolower(trim($host)));
         $dir = self::dir($userId);
         foreach (glob($dir . '/' . $key . '.*') ?: [] as $file) {
-            return $file;
+            if (!str_ends_with($file, '.miss')) {
+                return $file;
+            }
         }
         $miss = $dir . '/' . $key . '.miss';
         if (file_exists($miss) && time() - (int) @filemtime($miss) < 7 * 86400) {
