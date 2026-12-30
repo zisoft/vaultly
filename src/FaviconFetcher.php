@@ -96,6 +96,9 @@ final class FaviconFetcher
             return $href;
         }
         $scheme = parse_url($base, PHP_URL_SCHEME);
+        if (str_starts_with($href, '//')) {
+            return $scheme . ':' . $href; // protocol-relative: keep the icon's own host
+        }
         $host = parse_url($base, PHP_URL_HOST);
         return $scheme . '://' . $host . (str_starts_with($href, '/') ? $href : '/' . $href);
     }
