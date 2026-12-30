@@ -11,8 +11,15 @@ PREPARE stmt FROM @ddl;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
-UPDATE user_settings SET favicon_mode = CASE WHEN fetch_favicons = 1 THEN 'local' ELSE 'none' END
-WHERE favicon_mode = 'local' AND fetch_favicons = 0;
+SET @old_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_settings'
+                      AND COLUMN_NAME = 'fetch_favicons');
+SET @ddl := IF(@old_exists > 0,
+    "UPDATE user_settings SET favicon_mode = CASE WHEN fetch_favicons = 1 THEN 'local' ELSE 'none' END WHERE favicon_mode = 'local' AND fetch_favicons = 0",
+    'SELECT 1');
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 SET @old_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_settings'
