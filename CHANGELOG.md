@@ -4,6 +4,25 @@ All notable changes to Vaultly are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and Vaultly uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — 2026-12-31
+
+### Added
+
+- About section at the bottom of Settings (version, GitHub, Changelog)
+- `CHANGELOG.md` and a `Version` constant as the single source of truth for the release version
+- Integration test suite (`scripts/integration-test.php`, `make integration`) covering CSRF handling and bundle PATCH field preservation
+
+### Fixed
+
+- Tag create/rename/merge no longer execute after a failed CSRF check
+- Installer writes `.env` only after the schema and admin account succeed, and validates DSN components; the install form now has a CSRF token
+- API bundle PATCH no longer wipes `is_read`/`shared`/`sort`
+- SSRF guard resolves once and connects to the validated IP (DNS-rebinding resistant); relative redirects resolve correctly
+- MySQL session time zone pinned to UTC (best effort) so token expiry and imported dates are consistent on non-UTC hosts
+- `GROUP_CONCAT` truncation on MySQL (tag lists with many long tags)
+- Tag suggestions are HTML-escaped in the script block; description/notes, token names, and bundle names have length caps (400 instead of 500)
+- `save_default` no longer erases the read/unread default; `login_attempts` rows are pruned opportunistically
+
 ## [1.5.1] — 2026-12-31
 
 ### Fixed
