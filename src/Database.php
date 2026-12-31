@@ -32,8 +32,13 @@ final class Database
             ]);
             // TIMESTAMP columns convert using the session time zone; pin it
             // to UTC so gmdate()/UTC_TIMESTAMP() values stay consistent
-            // regardless of the host's configured time zone.
-            self::$instance->exec("SET time_zone = '+00:00'");
+            // regardless of the host's configured time zone. Best effort:
+            // a host that forbids session variables must not brick the app.
+            try {
+                self::$instance->exec("SET time_zone = '+00:00'");
+            } catch (Throwable) {
+                error_log('Vaultly: could not set MySQL session time zone to UTC');
+            }
             return self::$instance;
         } catch (PDOException) {
             throw new PDOException('Database connection failed');

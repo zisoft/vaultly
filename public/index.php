@@ -92,13 +92,26 @@ if ($path === '/install') {
         render('not_found.php', [], 404);
         exit;
     }
+    // CSRF token for the install form. No MySQL session exists yet (the
+    // database is not configured), so use a plain PHP session here only;
+    // it is destroyed before the redirect to /login so Auth::start() can
+    // take over with the MySQL-backed handler on the next request.
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+    if (empty($_SESSION['install_csrf'])) {
+        $_SESSION['install_csrf'] = bin2hex(random_bytes(32));
+    }
     $showInstall = static function (?string $error, array $values = []): void {
-        render('install.php', ['error' => $error, 'values' => $values]);
+        render('install.php', ['error' => $error, 'values' => $values, 'csrf' => $_SESSION['install_csrf'] ?? '']);
         exit;
     };
     if ($method === 'GET') {
         $scheme = Auth::isHttps() ? 'https' : 'http';
         $showInstall(null, ['app_url' => $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')]);
+    }
+    if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['install_csrf'] ?? '', $_POST['csrf'])) {
+        $showInstall('Invalid form. Please try again.', []);
     }
     $values = [
         'app_url' => trim((string) ($_POST['app_url'] ?? '')),
@@ -173,6 +186,13 @@ if ($path === '/install') {
         $showInstall('Installation failed: the .env file could not be written. Check directory permissions.', $values);
     }
     @chmod(dirname(__DIR__) . '/.env', 0600);
+    // Drop the installer-only session so the login request starts clean.
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $params['path'], 'domain' => $params['domain'] ?? '', 'secure' => (bool) $params['secure'], 'httponly' => (bool) $params['httponly'], 'samesite' => 'Lax']);
+    }
+    session_destroy();
     redirect('/login');
 }
 

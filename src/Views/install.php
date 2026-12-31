@@ -15,6 +15,7 @@
         <p class="error"><?= htmlspecialchars($error) ?></p>
     <?php endif; ?>
     <form method="post" action="/install">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf ?? '') ?>">
         <label>Base URL <input name="app_url" placeholder="https://example.com" value="<?= htmlspecialchars($values['app_url'] ?? '') ?>"></label>
         <label>Database host <input name="db_host" value="<?= htmlspecialchars($values['db_host'] ?? 'localhost') ?>" required></label>
         <label>Database port <input name="db_port" inputmode="numeric" value="<?= htmlspecialchars($values['db_port'] ?? '3306') ?>" required></label>
