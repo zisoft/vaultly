@@ -167,4 +167,14 @@
     btn.href = url('server');
 })();
 </script>
+
+<h2>About</h2>
+<table class="about-table">
+    <tr><th scope="row">Version</th><td><?= htmlspecialchars($version ?? '') ?></td></tr>
+    <tr><th scope="row">Links</th>
+        <td>
+            <a href="https://github.com/zisoft/vaultly" target="_blank" rel="noopener noreferrer">GitHub</a><br>
+            <a href="https://github.com/zisoft/vaultly/blob/master/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        </td></tr>
+</table>
 <?php require __DIR__ . '/layout_close.php'; ?>

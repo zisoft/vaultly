@@ -620,6 +620,7 @@ if ($method === 'GET' && $path === '/settings') {
         'tokens' => TokenRepository::listForUser($pdo, $user['id']),
         'error' => null,
         'baseUrl' => $base,
+        'version' => Version::VERSION,
     ]);
     exit;
 }
