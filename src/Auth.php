@@ -156,5 +156,9 @@ final class Auth
     {
         $pdo->prepare('INSERT INTO login_attempts (ip, username, success) VALUES (:ip, :username, :success)')
             ->execute(['ip' => $ip, 'username' => $username, 'success' => $success ? 1 : 0]);
+        // Opportunistic cleanup: rows older than the rate-limit window are
+        // never counted again, so they must not accumulate forever.
+        $pdo->prepare('DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL ' . self::WINDOW_MINUTES . ' MINUTE)')
+            ->execute();
     }
 }

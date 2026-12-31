@@ -44,6 +44,9 @@ final class BookmarkRepository
         if (strlen($title) > 255) {
             return [[], 'Title must be at most 255 characters.'];
         }
+        if (strlen($description) > 65535 || strlen($notes) > 65535) {
+            return [[], 'Description and notes must be at most 65535 characters.'];
+        }
         if (count($tags) > 20) {
             return [[], 'At most 20 tags per bookmark.'];
         }
@@ -289,6 +292,9 @@ final class BookmarkRepository
      */
     public static function listFor(PDO $pdo, int $userId, array $filters, ?int $limit = null, ?int $offset = null): array
     {
+        // MySQL's default group_concat_max_len (1024) truncates tag lists;
+        // MariaDB's is 1 MB, so this only matters on MySQL installs.
+        $pdo->exec('SET SESSION group_concat_max_len = 65535');
         $params = [];
         $sql = 'SELECT b.*, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR \'|\') AS tag_list
                 FROM bookmarks b

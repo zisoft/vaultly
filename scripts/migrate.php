@@ -35,7 +35,9 @@ foreach ($files as $file) {
     try {
         // DDL implicitly commits in MySQL/MariaDB, so migrations are not
         // transactional; files must be idempotent (they are).
-        foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
+        // Split on a semicolon at end of line, so a ';' inside a string
+        // literal does not break a statement apart.
+        foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $sql) ?: [])) as $statement) {
             if ($statement !== '') {
                 // Drain any result set (e.g. EXECUTE ... SELECT 1) so the next
                 // statement does not hit "unbuffered queries are active".

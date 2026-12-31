@@ -27,7 +27,7 @@
 <script>
 // Fetch title/description in the background when the URL changes; warn on duplicates.
 var EXCLUDE_ID = <?= $bookmark === null ? 'null' : (int) $bookmark['id'] ?>;
-var TAG_SUGGESTIONS = <?= json_encode($tagSuggestions ?? []) ?>;
+var TAG_SUGGESTIONS = <?= json_encode($tagSuggestions ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 (function () {
     var input = document.getElementById('tags-input');
     var box = document.getElementById('tag-suggest');

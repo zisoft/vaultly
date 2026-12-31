@@ -69,25 +69,25 @@ final class FaviconFetcher
         $doc = new DOMDocument();
         @$doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $raster = [];
-        $other = [];
         foreach ($doc->getElementsByTagName('link') as $el) {
             $rel = strtolower($el->getAttribute('rel'));
             $href = $el->getAttribute('href');
             if (!((str_contains($rel, 'icon') || str_contains($rel, 'apple-touch-icon'))) || $href === '') {
                 continue;
             }
+            // SVG icons are deliberately rejected (see detectExt()), so
+            // only raster candidates are worth downloading.
             $type = strtolower($el->getAttribute('type'));
-            $url = self::resolve($href, $base);
-            if ($url === null) {
+            if (str_contains($type, 'svg')) {
                 continue;
             }
-            if (str_contains($type, 'svg') || str_ends_with(strtolower(parse_url($url, PHP_URL_PATH) ?? ''), '.svg')) {
-                $other[] = $url;
-            } else {
-                $raster[] = $url;
+            $url = self::resolve($href, $base);
+            if ($url === null || str_ends_with(strtolower(parse_url($url, PHP_URL_PATH) ?? ''), '.svg')) {
+                continue;
             }
+            $raster[] = $url;
         }
-        return [...$raster, ...$other];
+        return $raster;
     }
 
     private static function resolve(string $href, string $base): string

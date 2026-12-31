@@ -87,8 +87,11 @@ vaultly/
   v1 schema), then one numbered file per change (`002_...sql`), each applied
   once and recorded in a `schema_migrations` table.
 - A migration runner (`scripts/migrate.php`, `make migrate`) applies only
-  pending files, each in a transaction. Releases ship the migrations folder;
-  updating = upload new version, run the runner.
+  pending files, in order, recording each in `schema_migrations`. MySQL DDL
+  commits implicitly, so migrations are not transactional: files must be
+  idempotent (guarded `CREATE TABLE IF NOT EXISTS` / `information_schema`
+  checks). Releases ship the migrations folder; updating = upload new
+  version, run the runner.
 - Never edit an already-applied migration file.
 
 ## Working method

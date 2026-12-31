@@ -99,12 +99,21 @@ final class UserSettings
     /** @param array{sort:string, is_read:int|null, shared:string} $prefs */
     public static function save(PDO $pdo, int $userId, array $prefs): void
     {
+        // is_read is only written when the caller passes it, so saving
+        // sort/shared defaults does not erase a stored read/unread default.
+        if (array_key_exists('is_read', $prefs)) {
+            $pdo->prepare(
+                'INSERT INTO user_settings (user_id, sort, is_read, shared) VALUES (:uid, :sort, :is_read, :shared)
+                 ON DUPLICATE KEY UPDATE sort = VALUES(sort), is_read = VALUES(is_read), shared = VALUES(shared)'
+            )->execute([
+                'uid' => $userId, 'sort' => $prefs['sort'],
+                'is_read' => $prefs['is_read'], 'shared' => $prefs['shared'],
+            ]);
+            return;
+        }
         $pdo->prepare(
-            'INSERT INTO user_settings (user_id, sort, is_read, shared) VALUES (:uid, :sort, :is_read, :shared)
-             ON DUPLICATE KEY UPDATE sort = VALUES(sort), is_read = VALUES(is_read), shared = VALUES(shared)'
-        )->execute([
-            'uid' => $userId, 'sort' => $prefs['sort'],
-            'is_read' => $prefs['is_read'], 'shared' => $prefs['shared'],
-        ]);
+            'INSERT INTO user_settings (user_id, sort, shared) VALUES (:uid, :sort, :shared)
+             ON DUPLICATE KEY UPDATE sort = VALUES(sort), shared = VALUES(shared)'
+        )->execute(['uid' => $userId, 'sort' => $prefs['sort'], 'shared' => $prefs['shared']]);
     }
 }

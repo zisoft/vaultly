@@ -30,6 +30,10 @@ final class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]);
+            // TIMESTAMP columns convert using the session time zone; pin it
+            // to UTC so gmdate()/UTC_TIMESTAMP() values stay consistent
+            // regardless of the host's configured time zone.
+            self::$instance->exec("SET time_zone = '+00:00'");
             return self::$instance;
         } catch (PDOException) {
             throw new PDOException('Database connection failed');

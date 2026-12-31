@@ -116,6 +116,13 @@ if ($path === '/install') {
     if ($values['db_host'] === '' || $values['db_name'] === '' || $values['db_user'] === '') {
         $showInstall('Database host, name and user are required.', $values);
     }
+    // Keep DSN components free of ';' and other separators so they cannot
+    // inject extra connection options.
+    if (!preg_match('/^[A-Za-z0-9._-]+$/', $values['db_host'])
+        || !preg_match('/^[A-Za-z0-9_]+$/', $values['db_name'])
+        || !preg_match('/^[A-Za-z0-9_.-]+$/', $values['db_user'])) {
+        $showInstall('Database host, name and user contain invalid characters.', $values);
+    }
     if (!ctype_digit($values['db_port']) || (int) $values['db_port'] < 1 || (int) $values['db_port'] > 65535) {
         $showInstall('The database port must be a number between 1 and 65535.', $values);
     }
@@ -134,7 +141,21 @@ if ($path === '/install') {
     } catch (Throwable) {
         $showInstall('Installation failed: the database connection did not succeed. Check the credentials and try again.', $values);
     }
-    // Write .env first: if anything below fails, a retry starts from a clean slate.
+    try {
+        // Idempotent: re-running the installer after a partial failure is safe.
+        $schema = (string) file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+        foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $schema) ?: [])) as $statement) {
+            $pdo->exec($statement);
+        }
+        if (UserRepository::findByUsername($pdo, $values['admin_username']) === null) {
+            UserRepository::create($pdo, $values['admin_username'], $adminPass, 'admin');
+        }
+    } catch (Throwable) {
+        $showInstall('Installation failed: the database schema setup did not succeed. Check the credentials and try again.', $values);
+    }
+    // Write .env only once the schema and admin account exist: the router
+    // treats an existing .env as "installed", so writing it earlier would
+    // lock the installer out after a failed schema step.
     $env = [
         'APP_ENV' => 'production',
         'APP_URL' => $values['app_url'],
@@ -152,18 +173,6 @@ if ($path === '/install') {
         $showInstall('Installation failed: the .env file could not be written. Check directory permissions.', $values);
     }
     @chmod(dirname(__DIR__) . '/.env', 0600);
-    try {
-        // Idempotent: re-running the installer after a partial failure is safe.
-        $schema = (string) file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-        foreach (array_filter(array_map('trim', preg_split('/;\s*\n/', $schema) ?: [])) as $statement) {
-            $pdo->exec($statement);
-        }
-        if (UserRepository::findByUsername($pdo, $values['admin_username']) === null) {
-            UserRepository::create($pdo, $values['admin_username'], $adminPass, 'admin');
-        }
-    } catch (Throwable) {
-        $showInstall('Installation failed: the database schema setup did not succeed. Check the credentials and try again.', $values);
-    }
     redirect('/login');
 }
 
@@ -487,13 +496,12 @@ if ($method === 'GET' && $path === '/bookmarks') {
     if (($_GET['untagged'] ?? '') === '1') {
         $filters['untagged'] = true;
     }
-    $hasExplicitFilter = array_key_exists('q', $_GET) || array_key_exists('tag', $_GET)
-        || array_key_exists('is_read', $_GET) || array_key_exists('sort', $_GET) || array_key_exists('shared', $_GET)
-        || array_key_exists('archived', $_GET) || array_key_exists('untagged', $_GET);
     if (($_GET['save_default'] ?? '') === '1' && isset($filters['sort'], $filters['shared'])) {
-        UserSettings::save($pdo, $user['id'], [
-            'sort' => $filters['sort'], 'is_read' => $filters['is_read'] ?? null, 'shared' => $filters['shared'],
-        ]);
+        $defaults = ['sort' => $filters['sort'], 'shared' => $filters['shared']];
+        if (isset($filters['is_read'])) {
+            $defaults['is_read'] = $filters['is_read'];
+        }
+        UserSettings::save($pdo, $user['id'], $defaults);
     } else {
         // Fill in only the parameters missing from the URL, so a tag or
         // search click still respects the configured sort/read/shared defaults.
@@ -1072,6 +1080,10 @@ if ($method === 'POST' && $path === '/tokens') {
         render('tokens_new.php', ['values' => $values, 'error' => 'Invalid expiry.'], 400);
         exit;
     }
+    if (strlen($values['name']) > 100) {
+        render('tokens_new.php', ['values' => $values, 'error' => 'Token name must be at most 100 characters.'], 400);
+        exit;
+    }
     $name = trim((string) ($_POST['name'] ?? ''));
     render('token_created.php', ['token' => TokenRepository::create($pdo, $user['id'], $name === '' ? null : $name, $days)]);
     exit;
@@ -1175,21 +1187,6 @@ function apiBaseUrl(): string
     return (Auth::isHttps() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 }
 
-if ($method === 'GET' && $path === '/api/check') {
-    $pdo = Database::pdo(Config::load(dirname(__DIR__)));
-    $user = apiUser($pdo, Config::load(dirname(__DIR__)));
-    $url = (string) ($_GET['url'] ?? '');
-    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
-        apiJson(400, ['error' => ['code' => 'invalid_url', 'message' => 'The URL is not valid.']]);
-    }
-    $found = BookmarkRepository::findByUrl($pdo, $user['id'], $url);
-    if ($found === null) {
-        apiJson(404, ['error' => ['code' => 'not_found', 'message' => 'No bookmark with this URL.']]);
-    }
-    $bookmark = BookmarkRepository::findById($pdo, (int) $found['id'], $user['id']);
-    apiJson(200, apiResource($bookmark));
-}
-
 if (str_starts_with($path, '/api/tags')) {
     $pdo = Database::pdo(Config::load(dirname(__DIR__)));
     $user = apiUser($pdo, Config::load(dirname(__DIR__)));
@@ -1240,6 +1237,8 @@ if (str_starts_with($path, '/api/bundles')) {
             'id' => (int) $b['id'], 'name' => $b['name'],
             'search' => $b['search_terms'] ?? '', 'any_tags' => $b['tags_any'] ?? '',
             'all_tags' => $b['tags_required'] ?? '', 'excluded_tags' => $b['tags_excluded'] ?? '',
+            'is_read' => $b['is_read'] === null ? null : (int) $b['is_read'],
+            'shared' => $b['shared'] ?? 'all', 'sort' => $b['sort'] ?? 'newest',
             'order' => (int) ($b['position'] ?? 0),
             'date_created' => $b['created_at'] ?? null, 'date_modified' => $b['updated_at'] ?? null,
         ];
@@ -1258,7 +1257,10 @@ if (str_starts_with($path, '/api/bundles')) {
             'tags_any' => $words($body['any_tags'] ?? ''),
             'tags_required' => $words($body['all_tags'] ?? ''),
             'tags_excluded' => $words($body['excluded_tags'] ?? ''),
-            'is_read' => null, 'shared' => 'all', 'sort' => 'newest',
+            'is_read' => in_array($body['is_read'] ?? null, [0, 1, '0', '1', true, false], true)
+                ? (int) ($body['is_read'] ? 1 : 0) : null,
+            'shared' => in_array($body['shared'] ?? null, ['all', 'shared', 'not_shared'], true) ? $body['shared'] : 'all',
+            'sort' => in_array($body['sort'] ?? null, ['newest', 'oldest', 'title'], true) ? $body['sort'] : 'newest',
         ];
     };
 
@@ -1280,8 +1282,8 @@ if (str_starts_with($path, '/api/bundles')) {
         if ($method === 'PUT' || $method === 'PATCH') {
             $body = apiBody();
             $data = $bundleData(array_merge($bundleResource($bundle), $body));
-            if ($data['name'] === '') {
-                jsonError(400, 'invalid_input', 'A name is required.');
+            if ($data['name'] === '' || strlen($data['name']) > 100) {
+                jsonError(400, 'invalid_input', 'A name of at most 100 characters is required.');
             }
             BundleRepository::update($pdo, $id, $user['id'], $data);
             apiJson(200, $bundleResource(BundleRepository::findById($pdo, $id, $user['id'])));
@@ -1295,8 +1297,8 @@ if (str_starts_with($path, '/api/bundles')) {
     if ($method === 'POST' && $path === '/api/bundles') {
         $body = apiBody();
         $data = $bundleData($body);
-        if ($data['name'] === '') {
-            jsonError(400, 'invalid_input', 'A name is required.');
+        if ($data['name'] === '' || strlen($data['name']) > 100) {
+            jsonError(400, 'invalid_input', 'A name of at most 100 characters is required.');
         }
         $id = BundleRepository::create($pdo, $user['id'], $data);
         apiJson(201, $bundleResource(BundleRepository::findById($pdo, $id, $user['id'])));
@@ -1768,6 +1770,7 @@ if ($method === 'POST' && $path === '/tags') {
     $name = trim((string) ($_POST['name'] ?? ''));
     $showForm = static function (?string $error, int $status = 200) use ($pdo): void {
         render('tag_form.php', ['tag' => null, 'action' => '/tags', 'values' => ['name' => $name], 'error' => $error], $status);
+        exit;
     };
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
         $showForm('Invalid form. Please try again.', 403);
@@ -1808,6 +1811,7 @@ if ($method === 'POST' && preg_match('#^/tags/(\d+)$#', $path, $m)) {
     $name = trim((string) ($_POST['name'] ?? ''));
     $showForm = static function (?string $error, int $status = 200) use ($tag, $m): void {
         render('tag_form.php', ['tag' => $tag, 'action' => '/tags/' . $m[1], 'values' => ['name' => $name], 'error' => $error], $status);
+        exit;
     };
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
         $showForm('Invalid form. Please try again.', 403);
@@ -1857,6 +1861,7 @@ if ($method === 'POST' && $path === '/tags/merge') {
             'tags' => TagRepository::allForUser($pdo, $user['id']),
             'error' => $error,
         ], $status);
+        exit;
     };
     if (!Auth::validateCsrf($_POST['csrf'] ?? null)) {
         $showForm('Invalid form. Please try again.', 403);
