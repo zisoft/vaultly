@@ -4,6 +4,14 @@ All notable changes to Vaultly are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and Vaultly uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] — 2027-01-01
+
+### Changed
+
+- The sidebar tag list now shows only tags of the currently displayed bookmarks (e.g. only the tags of a bundle's bookmarks), instead of all of the user's tags
+- Clicking a tag narrows the current view further (AND semantics, multiple tags supported); selected tags appear at the top of the tag list in red with a `-` prefix, and clicking one removes it
+- Entry tag links (`#tag`) preserve the current view (bundle, search, sort) instead of resetting to `/bookmarks`
+
 ## [1.6.0] — 2026-12-31
 
 ### Added
