@@ -496,9 +496,18 @@ if ($method === 'GET' && $path === '/bookmarks') {
         }
         $q = trim(implode(' ', $kept));
     }
-    if (trim((string) ($_GET['tag'] ?? '')) !== '') {
-        $filters['tags'][] = trim((string) $_GET['tag']);
+    // Repeated tag= parameters select several tags (AND semantics).
+    $tagParam = $_GET['tag'] ?? null;
+    if (is_array($tagParam)) {
+        foreach ($tagParam as $t) {
+            if (trim((string) $t) !== '') {
+                $filters['tags'][] = trim((string) $t);
+            }
+        }
+    } elseif (trim((string) $tagParam) !== '') {
+        $filters['tags'][] = trim((string) $tagParam);
     }
+    $filters['tags'] = array_values(array_unique($filters['tags'] ?? []));
     if ($q !== '') {
         $filters['q'] = $q;
     }
@@ -572,7 +581,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
             $qs[] = 'q=' . urlencode($displayFilters['q']);
         }
         foreach ($displayFilters['tags'] ?? [] as $tag) {
-            $qs[] = 'tag=' . urlencode($tag);
+            $qs[] = 'tag[]=' . urlencode($tag);
         }
         if (($displayFilters['is_read'] ?? '') !== '') {
             $qs[] = 'is_read=' . $displayFilters['is_read'];
@@ -594,13 +603,70 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         }
         $back = '/bookmarks' . ($qs !== [] ? '?' . implode('&', $qs) : '');
     }
+    // Sidebar tags: only tags of the currently displayed (fully filtered)
+    // set, minus the tags already applied. User-selected tags (repeated
+    // tag= params and #tag tokens in q) are shown separately at the top.
+    $selectedTags = [];
+    $tagParam = $_GET['tag'] ?? null;
+    if (is_array($tagParam)) {
+        foreach ($tagParam as $t) {
+            if (trim((string) $t) !== '') {
+                $selectedTags[] = trim((string) $t);
+            }
+        }
+    } elseif (trim((string) $tagParam) !== '') {
+        $selectedTags[] = trim((string) $tagParam);
+    }
+    if (preg_match_all('/#([\p{L}\p{N}_-]+)/u', (string) ($_GET['q'] ?? ''), $m)) {
+        $selectedTags = array_merge($selectedTags, $m[1]);
+    }
+    $selectedTags = array_values(array_unique($selectedTags));
+    $availableTags = array_values(array_filter(
+        BookmarkRepository::tagsForFilter($pdo, $user['id'], $filters),
+        static fn(array $t): bool => !in_array($t['name'], $filters['tags'] ?? [], true)
+    ));
+    // Tag links keep the current view (bundle, search, sort, ...) and only
+    // add/remove the tag; pagination resets.
+    $basePath = $activeBundle !== null ? '/bundles/' . $activeBundle : '/bookmarks';
+    $baseQuery = $_GET;
+    unset($baseQuery['page']);
+    $tagBaseUrl = $basePath . ($baseQuery !== [] ? '?' . http_build_query($baseQuery) : '');
+    $selectedTagUrls = [];
+    foreach ($selectedTags as $tag) {
+        $q = $baseQuery;
+        $tags = $q['tag'] ?? null;
+        if (is_array($tags)) {
+            $k = array_search($tag, $tags, true);
+            if ($k !== false) {
+                unset($tags[$k]);
+                $tags = array_values($tags);
+            }
+            if ($tags === []) {
+                unset($q['tag']);
+            } else {
+                $q['tag'] = $tags;
+            }
+        } elseif ((string) $tags === $tag) {
+            unset($q['tag']);
+        }
+        if (isset($q['q'])) {
+            $q['q'] = trim((string) preg_replace('/#' . preg_quote($tag, '/') . '(?![\p{L}\p{N}_-])/iu', '', $q['q']));
+            if ($q['q'] === '') {
+                unset($q['q']);
+            }
+        }
+        $selectedTagUrls[$tag] = $basePath . ($q !== [] ? '?' . http_build_query($q) : '');
+    }
     render('bookmarks.php', [
         'bookmarks' => $bookmarks,
         'prefs' => UserSettings::getDisplay($pdo, $user['id']),
         'back' => $back,
         'filters' => $displayFilters,
         'raw_q' => $rawQ,
-        'tags' => BookmarkRepository::tagsForUser($pdo, $user['id']),
+        'tags' => $availableTags,
+        'selected_tags' => $selectedTags,
+        'selected_tag_urls' => $selectedTagUrls,
+        'tag_base_url' => $tagBaseUrl,
         'bundles' => BundleRepository::listForUser($pdo, $user['id']),
         'active_bundle' => $activeBundle,
         'page' => $page, 'pages' => $pages,
@@ -1696,7 +1762,24 @@ if ($method === 'GET' && preg_match('#^/bundles/(\d+)$#', $path, $m)) {
         render('not_found.php', [], 404);
         exit;
     }
-    renderBookmarkList($pdo, $user, BundleRepository::filtersFrom($bundle), max(1, (int) ($_GET['page'] ?? 1)), (int) $m[1]);
+    $filters = BundleRepository::filtersFrom($bundle);
+    // Tag clicks narrow the bundle further: merge user-selected tags
+    // (repeated tag= params and #tag tokens in q) into the bundle filter.
+    $tagParam = $_GET['tag'] ?? null;
+    if (is_array($tagParam)) {
+        foreach ($tagParam as $t) {
+            if (trim((string) $t) !== '') {
+                $filters['tags'][] = trim((string) $t);
+            }
+        }
+    } elseif (trim((string) $tagParam) !== '') {
+        $filters['tags'][] = trim((string) $tagParam);
+    }
+    if (preg_match_all('/#([\p{L}\p{N}_-]+)/u', (string) ($_GET['q'] ?? ''), $tagMatches)) {
+        $filters['tags'] = array_merge($filters['tags'] ?? [], $tagMatches[1]);
+    }
+    $filters['tags'] = array_values(array_unique($filters['tags'] ?? []));
+    renderBookmarkList($pdo, $user, $filters, max(1, (int) ($_GET['page'] ?? 1)), (int) $m[1]);
     exit;
 }
 

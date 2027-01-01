@@ -10,7 +10,7 @@
                 <div class="search-suggest" id="search-suggest" hidden></div>
                 <?php if (!empty($filters['tags'])): ?>
                     <?php foreach ($filters['tags'] as $tag): ?>
-                        <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
+                        <input type="hidden" name="tag[]" value="<?= htmlspecialchars($tag) ?>">
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <button type="button" class="btn search-settings-btn" id="config-toggle" title="Search settings" aria-expanded="false" aria-haspopup="true">
@@ -25,7 +25,7 @@
         <form method="get" action="/bookmarks" id="config-panel" class="config-panel" hidden>
             <input type="hidden" name="q" value="<?= htmlspecialchars($filters['q'] ?? '') ?>">
             <?php foreach ($filters['tags'] ?? [] as $tag): ?>
-                <input type="hidden" name="tag" value="<?= htmlspecialchars($tag) ?>">
+                <input type="hidden" name="tag[]" value="<?= htmlspecialchars($tag) ?>">
             <?php endforeach; ?>
             <label>Sort order
                 <select name="sort">
@@ -89,7 +89,7 @@
                 <?php endif; ?>
                 <?php if ($prefs['description_layout'] === 'separate'): ?>
                     <?php if ($b['tags'] !== []): ?>
-                        <p class="entry-desc"><?= implode(' ', array_map(fn($t) => '<a href="/bookmarks?tag=' . urlencode($t) . '">#' . htmlspecialchars($t) . '</a>', $b['tags'])) ?></p>
+                        <p class="entry-desc"><?= implode(' ', array_map(fn($t) => '<a href="' . htmlspecialchars($tag_base_url . (str_contains($tag_base_url, '?') ? '&' : '?') . 'tag[]=' . urlencode($t)) . '">#' . htmlspecialchars($t) . '</a>', $b['tags'])) ?></p>
                     <?php endif; ?>
                     <?php if ($b['description'] !== null): ?>
                         <p class="entry-desc"><?= htmlspecialchars($b['description']) ?></p>
@@ -97,7 +97,7 @@
                 <?php elseif ($b['tags'] !== [] || $b['description'] !== null): ?>
                     <p class="entry-desc">
                         <?php if ($b['tags'] !== []): ?>
-                            <span class="entry-tags"><?= implode(' ', array_map(fn($t) => '<a href="/bookmarks?tag=' . urlencode($t) . '">#' . htmlspecialchars($t) . '</a>', $b['tags'])) ?></span>
+                            <span class="entry-tags"><?= implode(' ', array_map(fn($t) => '<a href="' . htmlspecialchars($tag_base_url . (str_contains($tag_base_url, '?') ? '&' : '?') . 'tag[]=' . urlencode($t)) . '">#' . htmlspecialchars($t) . '</a>', $b['tags'])) ?></span>
                         <?php endif; ?>
                         <?php if ($b['description'] !== null): ?>
                             <?= $b['tags'] !== [] ? ' | ' : '' ?><?= htmlspecialchars($b['description']) ?>
@@ -201,6 +201,13 @@
         </ul>
         <?php endif; ?>
         <h2>Tags <a href="/tags" title="Manage tags" class="sidebar-manage">☰</a></h2>
+        <?php if (!empty($selected_tags)): ?>
+        <ul class="tag-list selected-tags">
+            <?php foreach ($selected_tags as $tag): ?>
+                <li><a href="<?= htmlspecialchars($selected_tag_urls[$tag] ?? $tag_base_url) ?>" class="selected-tag" title="Remove tag filter">-<?= htmlspecialchars($tag) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
         <?php $currentLetter = null; ?>
         <ul class="tag-list">
             <?php foreach ($tags as $t): ?>
@@ -212,8 +219,7 @@
                         <?php $currentLetter = $letter; $isGroupStart = true; ?>
                     <?php endif; ?>
                 <?php endif; ?>
-                <li><a href="/bookmarks?tag=<?= urlencode($t['name']) ?>"
-                       class="<?= in_array($t['name'], $filters['tags'] ?? [], true) ? 'active' : '' ?>"><?php if ($isGroupStart): ?><strong><?= htmlspecialchars(mb_strtoupper(mb_substr($t['name'], 0, 1))) ?></strong><?= htmlspecialchars(mb_substr($t['name'], 1)) ?><?php else: ?><?= htmlspecialchars($t['name']) ?><?php endif; ?></a></li>
+                <li><a href="<?= htmlspecialchars($tag_base_url . (str_contains($tag_base_url, '?') ? '&' : '?') . 'tag[]=' . urlencode($t['name'])) ?>"><?php if ($isGroupStart): ?><strong><?= htmlspecialchars(mb_strtoupper(mb_substr($t['name'], 0, 1))) ?></strong><?= htmlspecialchars(mb_substr($t['name'], 1)) ?><?php else: ?><?= htmlspecialchars($t['name']) ?><?php endif; ?></a></li>
             <?php endforeach; ?>
         </ul>
     </aside>

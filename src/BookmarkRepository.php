@@ -340,6 +340,24 @@ final class BookmarkRepository
         return $stmt->fetchAll();
     }
 
+    /**
+     * Tags used by the bookmarks matching $filters (the currently displayed
+     * set), with counts, ordered by name. Same shape as tagsForUser().
+     * @return array<int, array{name:string, count:int}>
+     */
+    public static function tagsForFilter(PDO $pdo, int $userId, array $filters): array
+    {
+        $params = [];
+        $sql = 'SELECT t.name, COUNT(*) AS count FROM tags t
+                JOIN bookmark_tags bt ON bt.tag_id = t.id
+                JOIN bookmarks b ON b.id = bt.bookmark_id
+                WHERE ' . self::whereClause([...$filters, '_uid' => $userId], $params)
+                . ' GROUP BY t.id, t.name ORDER BY t.name';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
     /** @return string[] */
     private static function tagsFor(PDO $pdo, int $bookmarkId): array
     {

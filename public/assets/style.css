@@ -160,6 +160,8 @@ h1 { font-size: 1.1rem; margin: 0 0 1rem; font-weight: normal; }
 .tag-count { color: var(--muted); font-size: .85rem; }
 .tag-list a { color: var(--teal); }
 .tag-list a.active { font-weight: 700; }
+.tag-list.selected-tags { margin-bottom: .5rem; }
+.tag-list a.selected-tag { color: var(--danger); font-weight: 700; }
 .tag-cloud { line-height: 1.9; }
 .tag-cloud a { color: var(--teal); margin-right: .6rem; }
 .tag-cloud a.active { text-decoration: underline; font-weight: 700; }
