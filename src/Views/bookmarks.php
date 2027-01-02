@@ -170,19 +170,19 @@
             ?>
             <div class="pagination<?= $prefs['sticky_pagination'] ? ' sticky' : '' ?>">
                 <?php if ($page > 1): ?>
-                    <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page - 1]) ?>">Previous</a>
+                    <a href="<?= htmlspecialchars($tag_base_url . (str_contains($tag_base_url, '?') ? '&' : '?') . 'page=' . ($page - 1)) ?>">Previous</a>
                 <?php endif; ?>
                 <?php $prev = 0; foreach ($shown as $n): ?>
                     <?php if ($n - $prev > 1): ?><span class="page-gap">…</span><?php endif; ?>
                     <?php if ($n === $page): ?>
                         <span class="page-current"><?= $n ?></span>
                     <?php else: ?>
-                        <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $n]) ?>"><?= $n ?></a>
+                        <a href="<?= htmlspecialchars($tag_base_url . (str_contains($tag_base_url, '?') ? '&' : '?') . 'page=' . $n) ?>"><?= $n ?></a>
                     <?php endif; ?>
                     <?php $prev = $n; ?>
                 <?php endforeach; ?>
                 <?php if ($page < $pages): ?>
-                    <a href="/bookmarks?<?= http_build_query([...$filters, 'page' => $page + 1]) ?>">Next</a>
+                    <a href="<?= htmlspecialchars($tag_base_url . (str_contains($tag_base_url, '?') ? '&' : '?') . 'page=' . ($page + 1)) ?>">Next</a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
