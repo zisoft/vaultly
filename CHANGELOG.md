@@ -4,6 +4,14 @@ All notable changes to Vaultly are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and Vaultly uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] — 2027-01-01
+
+### Fixed
+
+- Pagination on a bundle page no longer resets to the unfiltered `/bookmarks` list
+- Edit and view pages return to the previously filtered list (bundle, tags, search) instead of the full list; saving an edit returns to the filtered list too
+- The bundle back URL preserves user-selected tags and page when combining a bundle with tag narrowing
+
 ## [1.7.0] — 2027-01-01
 
 ### Changed
