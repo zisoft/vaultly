@@ -572,9 +572,36 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         $b['favicon_missing'] = $faviconMode === 'local' && $b['favicon'] === null && $host !== '';
     }
     unset($b);
+    // User-selected tags (repeated tag= params and #tag tokens in q), used
+    // for the sidebar's selected-tags row and for preserving the view.
+    $selectedTags = [];
+    $tagParam = $_GET['tag'] ?? null;
+    if (is_array($tagParam)) {
+        foreach ($tagParam as $t) {
+            if (trim((string) $t) !== '') {
+                $selectedTags[] = trim((string) $t);
+            }
+        }
+    } elseif (trim((string) $tagParam) !== '') {
+        $selectedTags[] = trim((string) $tagParam);
+    }
+    if (preg_match_all('/#([\p{L}\p{N}_-]+)/u', (string) ($_GET['q'] ?? ''), $m)) {
+        $selectedTags = array_merge($selectedTags, $m[1]);
+    }
+    $selectedTags = array_values(array_unique($selectedTags));
     // Preserve the current filter state so entry actions return to the same view.
     if ($activeBundle !== null) {
-        $back = '/bundles/' . $activeBundle;
+        // Only user-selected tags belong in the URL: the bundle's own
+        // criteria come from the bundle id, and re-adding its required
+        // tags as tag[] params would show them as user selections.
+        $qs = [];
+        foreach ($selectedTags as $tag) {
+            $qs[] = 'tag[]=' . urlencode($tag);
+        }
+        if (($displayFilters['page'] ?? 1) > 1) {
+            $qs[] = 'page=' . $displayFilters['page'];
+        }
+        $back = '/bundles/' . $activeBundle . ($qs !== [] ? '?' . implode('&', $qs) : '');
     } else {
         $qs = [];
         if (($displayFilters['q'] ?? '') !== '') {
@@ -604,23 +631,7 @@ function renderBookmarkList(PDO $pdo, array $user, array $filters, int $page, ?i
         $back = '/bookmarks' . ($qs !== [] ? '?' . implode('&', $qs) : '');
     }
     // Sidebar tags: only tags of the currently displayed (fully filtered)
-    // set, minus the tags already applied. User-selected tags (repeated
-    // tag= params and #tag tokens in q) are shown separately at the top.
-    $selectedTags = [];
-    $tagParam = $_GET['tag'] ?? null;
-    if (is_array($tagParam)) {
-        foreach ($tagParam as $t) {
-            if (trim((string) $t) !== '') {
-                $selectedTags[] = trim((string) $t);
-            }
-        }
-    } elseif (trim((string) $tagParam) !== '') {
-        $selectedTags[] = trim((string) $tagParam);
-    }
-    if (preg_match_all('/#([\p{L}\p{N}_-]+)/u', (string) ($_GET['q'] ?? ''), $m)) {
-        $selectedTags = array_merge($selectedTags, $m[1]);
-    }
-    $selectedTags = array_values(array_unique($selectedTags));
+    // set, minus the tags already applied. Selected tags are shown at the top.
     $availableTags = array_values(array_filter(
         BookmarkRepository::tagsForFilter($pdo, $user['id'], $filters),
         static fn(array $t): bool => !in_array($t['name'], $filters['tags'] ?? [], true)
