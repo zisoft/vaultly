@@ -126,10 +126,10 @@
                         ?></span> |
                     <?php endif; ?>
                     <?php if (in_array('view', $prefs['actions'], true)): ?>
-                        <a href="/bookmarks/<?= (int) $b['id'] ?>">View</a> |
+                        <a href="/bookmarks/<?= (int) $b['id'] ?>?back=<?= urlencode($back) ?>">View</a> |
                     <?php endif; ?>
                     <?php if (in_array('edit', $prefs['actions'], true)): ?>
-                        <a href="/bookmarks/<?= (int) $b['id'] ?>/edit">Edit</a> |
+                        <a href="/bookmarks/<?= (int) $b['id'] ?>/edit?back=<?= urlencode($back) ?>">Edit</a> |
                     <?php endif; ?>
                     <?php if (in_array('archive', $prefs['actions'], true)): ?>
                         <form method="post" action="/bookmarks/<?= (int) $b['id'] ?>/archive" class="inline">

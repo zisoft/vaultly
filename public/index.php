@@ -927,6 +927,7 @@ if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)$#', $path, $m)) {
     render('bookmark_view.php', [
         'bookmark' => $bookmark,
         'csrf' => Auth::csrfToken(),
+        'back' => safeBack($_GET['back'] ?? null),
         'has_share' => ShareRepository::hasActive(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1]),
         'sharing_enabled' => UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['enable_sharing'],
     ]);
@@ -942,6 +943,7 @@ if ($method === 'GET' && preg_match('#^/bookmarks/(\d+)/edit$#', $path, $m)) {
     }
     render('bookmark_form.php', ['tagSuggestions' => array_column(BookmarkRepository::tagsForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']), 'name'), 'bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
         'values' => array_merge(bookmarkFromRow($bookmark), ['shared' => ShareRepository::hasActive(Database::pdo(Config::load(dirname(__DIR__))), (int) $m[1])]), 'error' => null, 'csrf' => Auth::csrfToken(),
+        'back' => safeBack($_GET['back'] ?? null),
         'sharing_enabled' => UserSettings::getDisplay(Database::pdo(Config::load(dirname(__DIR__))), $user['id'])['enable_sharing']]);
     exit;
 }
@@ -957,6 +959,7 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) 
     $showForm = static function (?string $error, int $status = 200) use ($bookmark, $m, $pdo, $user): void {
         render('bookmark_form.php', ['tagSuggestions' => array_column(BookmarkRepository::tagsForUser(Database::pdo(Config::load(dirname(__DIR__))), $user['id']), 'name'), 'bookmark' => $bookmark, 'action' => '/bookmarks/' . $m[1] . '/update',
             'values' => bookmarkFormValues($_POST), 'error' => $error, 'csrf' => Auth::csrfToken(),
+            'back' => safeBack($_POST['back'] ?? null),
             'sharing_enabled' => UserSettings::getDisplay($pdo, $user['id'])['enable_sharing']], $status);
         exit;
     };
@@ -984,7 +987,9 @@ if ($method === 'POST' && preg_match('#^/bookmarks/(\d+)/update$#', $path, $m)) 
     } catch (Throwable $e) {
         $showForm((string) $e->getCode() === '23000' ? 'You already saved this URL.' : 'Could not save bookmark.', (string) $e->getCode() === '23000' ? 409 : 500);
     }
-    redirect('/bookmarks/' . $m[1]);
+    // Return to the filtered list (bundle, tags, ...) when one was supplied;
+    // otherwise keep the previous behaviour of landing on the view page.
+    redirect(!empty($_POST['back']) ? safeBack($_POST['back']) : '/bookmarks/' . $m[1]);
 }
 
 if ($method === 'POST' && $path === '/bookmarks/bulk') {

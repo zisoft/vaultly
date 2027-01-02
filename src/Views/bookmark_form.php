@@ -5,6 +5,7 @@
 <?php endif; ?>
 <form method="post" action="<?= htmlspecialchars($action) ?>" style="max-width: 32rem;">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+    <?php if (!empty($back) && $back !== '/bookmarks'): ?><input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>"><?php endif; ?>
     <?php if (!empty($bookmarklet)): ?><input type="hidden" name="bookmarklet" value="1"><?php endif; ?>
     <label>URL <input name="url" type="url" required value="<?= htmlspecialchars($values['url'] ?? '') ?>"></label>
     <p id="url-warning" class="warning" hidden></p>
@@ -23,7 +24,7 @@
     <?php endif; ?>
     <button type="submit" class="btn btn-primary"><?= $bookmark === null ? 'Save' : 'Save changes' ?></button>
 </form>
-<p><a href="/bookmarks">← Back to bookmarks</a></p>
+<p><a href="<?= htmlspecialchars($back ?? '/bookmarks') ?>">← Back to bookmarks</a></p>
 <script>
 // Fetch title/description in the background when the URL changes; warn on duplicates.
 var EXCLUDE_ID = <?= $bookmark === null ? 'null' : (int) $bookmark['id'] ?>;

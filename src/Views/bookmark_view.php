@@ -28,5 +28,5 @@
         <button type="submit" class="btn-danger">Delete</button>
     </form>
 </div>
-<p><a href="/bookmarks">← Back to bookmarks</a></p>
+<p><a href="<?= htmlspecialchars($back ?? '/bookmarks') ?>">← Back to bookmarks</a></p>
 <?php require __DIR__ . '/layout_close.php'; ?>
